@@ -18,6 +18,12 @@ const TOOLS: { id: Tool; label: string; icon: typeof ImageIcon; hint: string }[]
 ];
 const VIDEO_MODELS = [["kling-2.6/text-to-video", "Kling 2.6"], ["grok-imagine/text-to-video", "Grok Imagine"], ["bytedance/seedance-2-mini", "Seedance 2.0 Mini"]] as const;
 const KEY = "aurora:krea-feed";
+const IDEAS: Record<Tool, string[]> = {
+  image: ["Rapper in a red puffer jacket on a Lagos rooftop at golden hour, 35mm film", "Neon-lit studio portrait, chrome jewellery, cinematic rim light", "Album cover: lone figure in desert, painterly 3D style"],
+  video: ["Slow dolly-in on artist singing in a rain-soaked street at night", "Drone orbit around a performer on a yacht at sunset", "Handheld close-up, artist laughing backstage, warm film grain"],
+  motion: ["Keep my face and outfit, calm natural movement", "Same dance, smooth camera, studio lighting"],
+  lipsync: ["Calm, accurate lip sync with subtle head movement", "Emotional delivery, close-up, natural mouth shapes"],
+};
 
 export function KreaStudio() {
   const { user } = useAuth();
@@ -77,6 +83,14 @@ export function KreaStudio() {
       {feed.length === 0 ? <div className="mx-auto mt-24 max-w-md px-6 text-center">
         <h1 className="text-3xl font-bold">What are we making?</h1>
         <p className="mt-2 text-sm text-muted-foreground">Pick a tool, type a prompt and your results stack up here. Send any result straight to the video editor.</p>
+        <div className="mt-8 grid grid-cols-2 gap-3 text-left">
+          {TOOLS.map((t) => <button key={t.id} onClick={() => setTool(t.id)} className={`rounded-2xl border p-4 transition ${tool === t.id ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/50"}`}>
+            <t.icon size={20} className="text-primary" /><div className="mt-3 text-sm font-semibold">{t.label}</div><div className="mt-1 text-[11px] leading-snug text-muted-foreground">{t.hint}</div>
+          </button>)}
+        </div>
+        <div className="mt-6 text-left"><div className="mb-2 text-xs uppercase tracking-widest text-muted-foreground">Try a prompt</div>
+          <div className="flex flex-col gap-2">{IDEAS[tool].map((idea) => <button key={idea} onClick={() => setPrompt(idea)} className="rounded-xl border border-border bg-card/60 px-3 py-2 text-left text-xs text-foreground hover:border-primary/50">{idea}</button>)}</div>
+        </div>
       </div> : <section className="columns-2 gap-3 p-3 md:columns-3 xl:columns-4">
         {feed.map((i) => <figure key={i.id} className="group relative mb-3 break-inside-avoid overflow-hidden rounded-xl border border-border bg-card">
           {i.status === "running" ? <div className="flex aspect-[9/16] items-center justify-center bg-muted/40 animate-pulse"><Loader2 className="animate-spin text-primary" /></div>
