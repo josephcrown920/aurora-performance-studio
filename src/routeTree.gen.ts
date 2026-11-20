@@ -54,6 +54,7 @@ import { Route as LikenessRouteImport } from './routes/likeness'
 import { Route as LipsyncRouteImport } from './routes/lipsync'
 import { Route as LiveStudioRouteImport } from './routes/live-studio'
 import { Route as LuxuryInteriorRouteImport } from './routes/luxury-interior'
+import { Route as LyricsRouteImport } from './routes/lyrics'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as MasteringRouteImport } from './routes/mastering'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -459,6 +460,11 @@ const LuxuryInteriorRoute = LuxuryInteriorRouteImport.update({
   path: '/luxury-interior',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LyricsRoute = LyricsRouteImport.update({
+  id: '/lyrics',
+  path: '/lyrics',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/lyrics.lazy').then((d) => d.Route))
 const MarketplaceRoute = MarketplaceRouteImport.update({
   id: '/marketplace',
   path: '/marketplace',
@@ -1428,6 +1434,7 @@ export interface FileRoutesByFullPath {
   '/lipsync': typeof LipsyncRoute
   '/live-studio': typeof LiveStudioRoute
   '/luxury-interior': typeof LuxuryInteriorRoute
+  '/lyrics': typeof LyricsRoute
   '/marketplace': typeof MarketplaceRoute
   '/mastering': typeof MasteringRoute
   '/mcp': typeof McpRoute
@@ -1649,6 +1656,7 @@ export interface FileRoutesByTo {
   '/lipsync': typeof LipsyncRoute
   '/live-studio': typeof LiveStudioRoute
   '/luxury-interior': typeof LuxuryInteriorRoute
+  '/lyrics': typeof LyricsRoute
   '/marketplace': typeof MarketplaceRoute
   '/mastering': typeof MasteringRoute
   '/mcp': typeof McpRoute
@@ -1872,6 +1880,7 @@ export interface FileRoutesById {
   '/lipsync': typeof LipsyncRoute
   '/live-studio': typeof LiveStudioRoute
   '/luxury-interior': typeof LuxuryInteriorRoute
+  '/lyrics': typeof LyricsRoute
   '/marketplace': typeof MarketplaceRoute
   '/mastering': typeof MasteringRoute
   '/mcp': typeof McpRoute
@@ -2096,6 +2105,7 @@ export interface FileRouteTypes {
     | '/lipsync'
     | '/live-studio'
     | '/luxury-interior'
+    | '/lyrics'
     | '/marketplace'
     | '/mastering'
     | '/mcp'
@@ -2317,6 +2327,7 @@ export interface FileRouteTypes {
     | '/lipsync'
     | '/live-studio'
     | '/luxury-interior'
+    | '/lyrics'
     | '/marketplace'
     | '/mastering'
     | '/mcp'
@@ -2539,6 +2550,7 @@ export interface FileRouteTypes {
     | '/lipsync'
     | '/live-studio'
     | '/luxury-interior'
+    | '/lyrics'
     | '/marketplace'
     | '/mastering'
     | '/mcp'
@@ -2762,6 +2774,7 @@ export interface RootRouteChildren {
   LipsyncRoute: typeof LipsyncRoute
   LiveStudioRoute: typeof LiveStudioRoute
   LuxuryInteriorRoute: typeof LuxuryInteriorRoute
+  LyricsRoute: typeof LyricsRoute
   MarketplaceRoute: typeof MarketplaceRoute
   MasteringRoute: typeof MasteringRoute
   McpRoute: typeof McpRoute
@@ -3226,6 +3239,13 @@ declare module '@tanstack/react-router' {
       path: '/luxury-interior'
       fullPath: '/luxury-interior'
       preLoaderRoute: typeof LuxuryInteriorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lyrics': {
+      id: '/lyrics'
+      path: '/lyrics'
+      fullPath: '/lyrics'
+      preLoaderRoute: typeof LyricsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/marketplace': {
@@ -4610,6 +4630,7 @@ const rootRouteChildren: RootRouteChildren = {
   LipsyncRoute: LipsyncRoute,
   LiveStudioRoute: LiveStudioRoute,
   LuxuryInteriorRoute: LuxuryInteriorRoute,
+  LyricsRoute: LyricsRoute,
   MarketplaceRoute: MarketplaceRoute,
   MasteringRoute: MasteringRoute,
   McpRoute: McpRoute,

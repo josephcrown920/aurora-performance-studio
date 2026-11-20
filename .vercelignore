@@ -1,0 +1,8 @@
+artifacts/
+docs/
+supabase/
+*.test.ts
+*.test.tsx
+.lovable/
+*.zip
+*.mov

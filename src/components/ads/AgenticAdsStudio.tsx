@@ -1,106 +1,139 @@
 import { useMemo, useState } from "react";
-import { Bot, Check, ExternalLink, Sparkles, Upload, Link2, TrendingUp } from "lucide-react";
+import { Bot, Check, ExternalLink, Upload, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  MANAGER_URL, MIN_DAILY_BUDGET, OBJECTIVES, PLATFORMS, planAdSetups, totalSpend,
-  type AdObjective, type AdPlatform,
-} from "@/lib/ads/planner";
+import { AGE_RANGES, INTERESTS, MIN_DAILY, NATIVE, planCampaigns, type NativePlatform, type Targeting } from "@/lib/ads/platforms";
 
-const STEPS = ["Creative", "Platform", "Goal", "Budget", "Pick a setup", "Launch"] as const;
 const fmt = (n: number) => n.toLocaleString("en-US");
+const CTAS = ["Listen now", "Learn more", "Watch more", "Follow", "Send WhatsApp message", "Shop now", "Sign up", "Book now"];
+const chip = (on: boolean) => `rounded-full border px-3 py-1.5 text-xs font-semibold transition ${on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:border-primary/60"}`;
 
 export function AgenticAdsStudio() {
+  const [platform, setPlatform] = useState<NativePlatform>("tiktok");
+  const def = NATIVE[platform];
+  const [objective, setObjective] = useState(def.objectives[0]!.id);
+  const [name, setName] = useState("New single — launch");
   const [step, setStep] = useState(0);
-  const [file, setFile] = useState<{ url: string; video: boolean; name: string } | null>(null);
-  const [postUrl, setPostUrl] = useState("");
-  const [brief, setBrief] = useState("");
-  const [platform, setPlatform] = useState<AdPlatform>("tiktok");
-  const [objective, setObjective] = useState<AdObjective>("views");
+  const [t, setT] = useState<Targeting>({ locations: ["United States"], ages: ["18-24", "25-34"], gender: "all", interests: ["Hip-hop & rap"], advantage: true });
+  const [loc, setLoc] = useState("");
+  const [autoPlace, setAutoPlace] = useState(true);
+  const [places, setPlaces] = useState<string[]>([]);
+  const [budgetType, setBudgetType] = useState<"daily" | "lifetime">("daily");
   const [daily, setDaily] = useState(20);
   const [days, setDays] = useState(7);
+  const [file, setFile] = useState<{ url: string; video: boolean; name: string } | null>(null);
+  const [postUrl, setPostUrl] = useState("");
+  const [text, setText] = useState("");
+  const [headline, setHeadline] = useState("");
+  const [cta, setCta] = useState(CTAS[0]!);
+  const [link, setLink] = useState("");
   const [pick, setPick] = useState<string | null>(null);
 
-  const setups = useMemo(() => planAdSetups(platform, objective, daily, days), [platform, objective, daily, days]);
-  const chosen = setups.find((s) => s.id === pick) ?? setups[0]!;
-  const spend = totalSpend(daily, days);
-  const hasCreative = !!file || postUrl.trim().length > 8 || brief.trim().length > 5;
+  const steps = [def.levels[0], def.levels[1], def.levels[2], "Review & publish"];
+  const plans = useMemo(() => planCampaigns(platform, objective, daily, days, t), [platform, objective, daily, days, t]);
+  const chosen = plans.find((p) => p.id === pick) ?? plans[0]!;
+  const obj = def.objectives.find((o) => o.id === objective) ?? def.objectives[0]!;
+  const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+
+  const choosePlatform = (p: NativePlatform) => { setPlatform(p); setObjective(NATIVE[p].objectives[0]!.id); setPlaces([]); };
+  const addLoc = () => { const v = loc.trim(); if (v && !t.locations.includes(v)) setT({ ...t, locations: [...t.locations, v] }); setLoc(""); };
+  const suggestCopy = () => {
+    setText(text || "New music out now 🔥 Tap in before everyone else does.");
+    setHeadline(headline || "Stream the new single");
+    toast.success("Agent wrote a hook-first caption");
+  };
 
   const copyPlan = async () => {
-    const plan = `Aurora ad plan\nPlatform: ${PLATFORMS[platform].label}\nGoal: ${OBJECTIVES[objective].label}\nBudget: $${daily}/day for ${days} days ($${spend})\nSetup: ${chosen.name} — ${chosen.angle}\nAudience: ${chosen.audience}\nProjected: ~${fmt(chosen.results)} ${OBJECTIVES[objective].unit}, reach ~${fmt(chosen.reach)}${postUrl ? `\nPost: ${postUrl}` : ""}${brief ? `\nBrief: ${brief}` : ""}`;
-    try { await navigator.clipboard.writeText(plan); toast.success("Ad plan copied"); } catch { toast.message(plan); }
+    const s = `${def.manager} setup\n${def.levels[0]}: ${name} · Objective: ${obj.label}\n${def.levels[1]}: ${t.advantage ? "Advantage/automatic audience" : "Manual audience"} · Locations: ${t.locations.join(", ")} · Ages: ${t.ages.join(", ") || "All"} · Gender: ${t.gender} · Interests: ${t.interests.join(", ") || "None"}\nPlacements: ${autoPlace ? "Automatic" : places.join(", ")}\nBudget: ${budgetType === "daily" ? `$${daily}/day for ${days} days` : `$${daily * days} lifetime over ${days} days`} · Bid: ${chosen.bid}\n${def.levels[2]}: ${headline} — ${text} · CTA: ${cta}${link ? ` · ${link}` : ""}${postUrl ? `\nSpark post: ${postUrl}` : ""}\nProjected: ~${fmt(chosen.results)} ${obj.unit}, reach ~${fmt(chosen.reach)}, $${chosen.cpr} per result`;
+    try { await navigator.clipboard.writeText(s); toast.success("Setup copied — paste into " + def.manager); } catch { toast.message(s); }
   };
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-8">
+    <section className="mx-auto max-w-5xl px-4 pb-8 pt-20">
       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">Aurora Ads Agent</p>
-      <h1 className="mt-2 text-4xl font-black uppercase tracking-tight sm:text-6xl">Start a new ad.</h1>
-      <p className="mt-3 max-w-xl text-muted-foreground">Bring any video, photo or post you already have — or just describe it. The agent builds three setups, shows projected results for your budget, and you pick the one to run.</p>
+      <h1 className="mt-2 text-4xl font-black uppercase tracking-tight sm:text-6xl">Create campaign.</h1>
+      <p className="mt-3 max-w-xl text-muted-foreground">Same steps as {def.manager}. The agent picks the cheapest way to hit your goal at every step.</p>
 
-      <ol className="mt-6 flex flex-wrap gap-2">
-        {STEPS.map((s, i) => (
-          <li key={s}><button type="button" onClick={() => (i === 0 || hasCreative) && setStep(i)}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold ${i === step ? "border-primary bg-primary text-primary-foreground" : i < step ? "border-primary/50 text-primary" : "border-border text-muted-foreground"}`}>
-            {i + 1}. {s}</button></li>
-        ))}
+      <div className="mt-6 flex flex-wrap gap-2">
+        {(Object.keys(NATIVE) as NativePlatform[]).map((p) => <button key={p} type="button" className={chip(platform === p)} onClick={() => choosePlatform(p)}>{NATIVE[p].label}</button>)}
+      </div>
+
+      <ol className="mt-5 grid grid-cols-4 gap-1 text-center">
+        {steps.map((s, i) => <li key={s}><button type="button" onClick={() => setStep(i)} className={`w-full border-b-2 pb-2 text-xs font-bold uppercase tracking-wider ${i === step ? "border-primary text-foreground" : i < step ? "border-primary/40 text-primary" : "border-border text-muted-foreground"}`}>{s}</button></li>)}
       </ol>
 
-      <div className="mt-6 rounded-2xl border border-border bg-card p-5">
-        {step === 0 && <div className="grid gap-4 sm:grid-cols-3">
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-6 text-center hover:border-primary">
-            <Upload className="size-6 text-primary" /><span className="font-semibold">Upload video or photo</span>
-            <span className="text-xs text-muted-foreground">{file ? file.name : "Any finished piece"}</span>
-            <input type="file" accept="video/*,image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFile({ url: URL.createObjectURL(f), video: f.type.startsWith("video"), name: f.name }); }} />
-          </label>
-          <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
-            <span className="flex items-center gap-2 font-semibold"><Link2 className="size-4 text-primary" />Paste a post link</span>
-            <input value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://www.tiktok.com/@you/video/…" className="rounded-md border border-input bg-background px-3 py-2 text-sm" />
-            <span className="text-xs text-muted-foreground">Use for Spark Ads / boosting a live post</span>
+      <div className="mt-5 rounded-2xl border border-border bg-card p-5 space-y-5">
+        {step === 0 && <>
+          <label className="block text-sm font-semibold">Campaign name<input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" /></label>
+          <div><p className="text-sm font-semibold">Choose a campaign objective</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {def.objectives.map((o) => <button key={o.id} type="button" onClick={() => setObjective(o.id)} className={`rounded-xl border p-3 text-left ${objective === o.id ? "border-primary bg-primary/10" : "border-border"}`}><span className="font-semibold">{o.label}</span><span className="block text-xs text-muted-foreground">{o.hint}</span></button>)}
+            </div>
           </div>
-          <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
-            <span className="flex items-center gap-2 font-semibold"><Bot className="size-4 text-primary" />Describe it</span>
-            <textarea value={brief} onChange={(e) => setBrief(e.target.value)} rows={3} placeholder="New single 'December', want more streams in the US" className="rounded-md border border-input bg-background px-3 py-2 text-sm" />
+          <p className="rounded-xl bg-primary/10 p-3 text-xs"><Bot className="mr-1 inline size-4 text-primary" />For music streams pick <b>Traffic</b>; for pure buzz pick <b>Video views</b> — it's the cheapest result on every platform.</p>
+        </>}
+
+        {step === 1 && <>
+          <div className="flex items-center justify-between rounded-xl border border-border p-3">
+            <div><p className="font-semibold">{platform.startsWith("tiktok") ? "Automatic targeting" : platform === "google" ? "Optimized targeting" : "Advantage+ audience"}</p><p className="text-xs text-muted-foreground">Let the platform find the cheapest fans. Recommended.</p></div>
+            <button type="button" className={chip(t.advantage)} onClick={() => setT({ ...t, advantage: !t.advantage })}>{t.advantage ? "On" : "Off"}</button>
           </div>
-          {file && <div className="sm:col-span-3">{file.video ? <video src={file.url} controls className="max-h-72 rounded-xl" /> : <img src={file.url} alt="Your creative" className="max-h-72 rounded-xl" />}</div>}
-        </div>}
-
-        {step === 1 && <div className="grid gap-3 sm:grid-cols-2">{(Object.keys(PLATFORMS) as AdPlatform[]).map((p) => (
-          <button key={p} type="button" onClick={() => setPlatform(p)} className={`rounded-xl border p-4 text-left ${platform === p ? "border-primary bg-primary/10" : "border-border"}`}>
-            <strong>{PLATFORMS[p].label}</strong><p className="text-sm text-muted-foreground">{PLATFORMS[p].note}</p></button>))}</div>}
-
-        {step === 2 && <div className="grid gap-3 sm:grid-cols-2">{(Object.keys(OBJECTIVES) as AdObjective[]).map((o) => (
-          <button key={o} type="button" onClick={() => setObjective(o)} className={`rounded-xl border p-4 text-left font-semibold ${objective === o ? "border-primary bg-primary/10" : "border-border"}`}>{OBJECTIVES[o].label}</button>))}</div>}
-
-        {step === 3 && <div className="space-y-5">
-          <label className="block"><span className="text-sm font-semibold">Daily budget: ${daily}</span>
-            <input type="range" min={MIN_DAILY_BUDGET} max={500} step={5} value={daily} onChange={(e) => setDaily(+e.target.value)} className="mt-2 w-full accent-primary" /></label>
-          <label className="block"><span className="text-sm font-semibold">Run for: {days} days</span>
-            <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(+e.target.value)} className="mt-2 w-full accent-primary" /></label>
-          <p className="text-2xl font-black">Total ${fmt(spend)} → up to ~{fmt(setups[0]!.results)} {OBJECTIVES[objective].unit}</p>
-        </div>}
-
-        {step >= 4 && <div className="grid gap-3 sm:grid-cols-3">{setups.map((s, i) => (
-          <button key={s.id} type="button" onClick={() => setPick(s.id)} className={`rounded-xl border p-4 text-left ${chosen.id === s.id ? "border-primary bg-primary/10" : "border-border"}`}>
-            {i === 0 && <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-primary-foreground"><Sparkles className="size-3" />Lowest cost</span>}
-            <strong className="block text-lg">{s.name}</strong>
-            <p className="text-sm text-muted-foreground">{s.angle}</p>
-            <p className="mt-2 text-xs text-muted-foreground">{s.audience}</p>
-            <p className="mt-3 text-xl font-black">~{fmt(s.results)} <span className="text-sm font-semibold text-muted-foreground">{OBJECTIVES[objective].unit}</span></p>
-            <p className="text-xs text-muted-foreground">${s.costPerResult.toFixed(3)} each · reach ~{fmt(s.reach)}</p>
-          </button>))}</div>}
-
-        {step === 5 && <div className="mt-5 rounded-xl border border-primary/40 bg-primary/5 p-4">
-          <p className="flex items-center gap-2 font-semibold"><TrendingUp className="size-4 text-primary" />{chosen.name} on {PLATFORMS[platform].label} · ${fmt(spend)}</p>
-          <p className="mt-1 text-sm text-muted-foreground">Your budget is paid to {platform.startsWith("tiktok") ? "TikTok" : "Meta"} in its ads manager. Copy the plan, open the manager, and paste it in. Projections are estimates from typical music campaign costs.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={copyPlan}><Check className="size-4" />Copy ad plan</Button>
-            <Button variant="outline" asChild><a href={MANAGER_URL[platform]} target="_blank" rel="noreferrer">Open {platform.startsWith("tiktok") ? "TikTok" : "Meta"} Ads Manager<ExternalLink className="size-4" /></a></Button>
+          <div><p className="text-sm font-semibold">Locations</p>
+            <div className="mt-2 flex flex-wrap gap-2">{t.locations.map((l) => <span key={l} className="flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs">{l}<button type="button" aria-label={`Remove ${l}`} onClick={() => setT({ ...t, locations: t.locations.filter((x) => x !== l) })}><X className="size-3" /></button></span>)}</div>
+            <div className="mt-2 flex gap-2"><input value={loc} onChange={(e) => setLoc(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLoc()} placeholder="Country, state or city" className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" /><Button type="button" variant="outline" onClick={addLoc}>Add</Button></div>
           </div>
-        </div>}
+          <div><p className="text-sm font-semibold">Age</p><div className="mt-2 flex flex-wrap gap-2">{AGE_RANGES.map((a) => <button key={a} type="button" className={chip(t.ages.includes(a))} onClick={() => setT({ ...t, ages: toggle(t.ages, a) })}>{a}</button>)}</div></div>
+          <div><p className="text-sm font-semibold">Gender</p><div className="mt-2 flex gap-2">{(["all", "male", "female"] as const).map((g) => <button key={g} type="button" className={chip(t.gender === g)} onClick={() => setT({ ...t, gender: g })}>{g === "all" ? "All" : g === "male" ? "Men" : "Women"}</button>)}</div></div>
+          <div><p className="text-sm font-semibold">Detailed targeting · interests</p><div className="mt-2 flex flex-wrap gap-2">{INTERESTS.map((i) => <button key={i} type="button" className={chip(t.interests.includes(i))} onClick={() => setT({ ...t, interests: toggle(t.interests, i) })}>{i}</button>)}</div></div>
+          <div><p className="text-sm font-semibold">Placements</p>
+            <div className="mt-2 flex gap-2"><button type="button" className={chip(autoPlace)} onClick={() => setAutoPlace(true)}>Automatic (recommended)</button><button type="button" className={chip(!autoPlace)} onClick={() => setAutoPlace(false)}>Manual</button></div>
+            {!autoPlace && <div className="mt-2 flex flex-wrap gap-2">{def.placements.map((p) => <button key={p} type="button" className={chip(places.includes(p))} onClick={() => setPlaces(toggle(places, p))}>{p}</button>)}</div>}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div><p className="text-sm font-semibold">Budget</p><div className="mt-2 flex gap-2"><button type="button" className={chip(budgetType === "daily")} onClick={() => setBudgetType("daily")}>Daily</button><button type="button" className={chip(budgetType === "lifetime")} onClick={() => setBudgetType("lifetime")}>Lifetime</button></div>
+              <label className="mt-3 block text-sm">${daily}/day · ${fmt(daily * days)} total<input type="range" min={MIN_DAILY} max={1000} step={5} value={daily} onChange={(e) => setDaily(+e.target.value)} className="w-full accent-[var(--primary)]" /></label></div>
+            <div><p className="text-sm font-semibold">Schedule · duration</p><label className="mt-2 block text-sm">{days} days<input type="range" min={1} max={60} value={days} onChange={(e) => setDays(+e.target.value)} className="w-full accent-[var(--primary)]" /></label>{days < 3 && <p className="text-xs text-destructive">Under 3 days stays in the learning phase — results cost more.</p>}</div>
+          </div>
+        </>}
 
-        <div className="mt-6 flex justify-between">
-          <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</Button>
-          {step < 5 && <Button disabled={!hasCreative} onClick={() => setStep(step + 1)}>{step === 3 ? "Let the agent plan" : "Next"}</Button>}
+        {step === 2 && <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-6 text-center hover:border-primary">
+              {file ? (file.video ? <video src={file.url} muted autoPlay loop playsInline className="max-h-56 rounded-lg" /> : <img src={file.url} alt="Ad creative" className="max-h-56 rounded-lg" />) : <Upload className="size-6 text-primary" />}
+              <span className="font-semibold">{file ? file.name : "Upload video or photo"}</span><span className="text-xs text-muted-foreground">9:16 vertical video works best</span>
+              <input type="file" accept="video/*,image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFile({ url: URL.createObjectURL(f), video: f.type.startsWith("video"), name: f.name }); }} />
+            </label>
+            <div className="space-y-3">
+              {platform === "tiktok_spark" && <label className="block text-sm font-semibold">Post link or Spark code<input value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://www.tiktok.com/@you/video/…" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label>}
+              <label className="block text-sm font-semibold">Primary text<textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label>
+              <label className="block text-sm font-semibold">Headline<input value={headline} onChange={(e) => setHeadline(e.target.value)} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label>
+              <label className="block text-sm font-semibold">Call to action<select value={cta} onChange={(e) => setCta(e.target.value)} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">{CTAS.map((c) => <option key={c}>{c}</option>)}</select></label>
+              <label className="block text-sm font-semibold">{platform === "whatsapp" ? "WhatsApp number" : "Destination URL"}<input value={link} onChange={(e) => setLink(e.target.value)} placeholder={platform === "whatsapp" ? "+1 555 000 0000" : "https://open.spotify.com/…"} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label>
+              <Button type="button" variant="outline" onClick={suggestCopy}><Bot className="size-4" /> Agent: write my copy</Button>
+            </div>
+          </div>
+        </>}
+
+        {step === 3 && <>
+          <p className="text-sm text-muted-foreground"><TrendingUp className="mr-1 inline size-4 text-primary" />Three setups for ${fmt(chosen.spend)} — cheapest result first. Pick one.</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {plans.map((p, i) => <button key={p.id} type="button" onClick={() => setPick(p.id)} className={`rounded-xl border p-4 text-left ${chosen.id === p.id ? "border-primary bg-primary/10" : "border-border"}`}>
+              <div className="flex justify-between"><span className="font-black uppercase">{p.name}</span>{i === 0 && <span className="text-[10px] font-bold uppercase text-primary">Best value</span>}</div>
+              <p className="mt-1 text-xs text-muted-foreground">{p.why}</p>
+              <p className="mt-3 text-2xl font-black">~{fmt(p.results)}</p><p className="text-xs">{obj.unit}</p>
+              <p className="mt-2 text-xs text-muted-foreground">${p.cpr} per result · reach ~{fmt(p.reach)} · {p.bid}</p>
+            </button>)}
+          </div>
+          <p className="text-xs text-muted-foreground">Estimates from public music-campaign benchmarks. Actual results are set by {def.manager}.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" onClick={copyPlan}><Check className="size-4" /> Copy full setup</Button>
+            <Button type="button" variant="outline" asChild><a href={def.url} target="_blank" rel="noreferrer">Publish & pay in {def.manager} <ExternalLink className="size-4" /></a></Button>
+          </div>
+        </>}
+
+        <div className="flex justify-between border-t border-border pt-4">
+          <Button type="button" variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</Button>
+          {step < 3 && <Button type="button" onClick={() => setStep(step + 1)}>Next</Button>}
         </div>
       </div>
     </section>

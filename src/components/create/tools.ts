@@ -11,6 +11,7 @@ export const HUB_TOOLS: HubTool[] = [
   { to: "/studio", name: "GUI Studio", tag: "Your complete video editor", cost: "FREE EDIT", img: "/nav-previews/studio.jpg" },
   { to: "/layers", name: "Layers", tag: "Layered image studio", cost: "PER RENDER", img: "/nav-previews/studio.jpg" },
   { to: "/canvas", name: "FlowAurora Canvas", tag: "Node graph creative canvas", cost: "PER RENDER", img: "/nav-previews/scene-builder.jpg" },
+  { to: "/lyrics", name: "Lyrics Studio", tag: "Song to lyrics & lyric video", cost: "FREE", img: "/nav-previews/music-video.jpg" },
   { to: "/ads", name: "Ads Studio", tag: "AI agent builds & plans your ads", cost: "FREE PLAN", img: "/nav-previews/studio.jpg" },
   { to: "/cli", name: "Aurora CLI", tag: "Generate from your terminal", cost: "FREE", img: "/nav-previews/video-agent.jpg" },
 ];
