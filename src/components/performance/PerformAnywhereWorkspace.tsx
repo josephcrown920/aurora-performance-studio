@@ -1,13 +1,10 @@
-import { LipSyncStudioPage } from "@/components/lipsync/LipSyncStudio";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, ArrowUpRight, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { PerformanceVariantWorkflow } from "@/components/performance/PerformanceVariantWorkflow";
 import { PerformanceSourceStrip } from "@/components/performance/PerformanceSourceStrip";
-import { GetReadyWithMeWorkflow } from "@/components/performance/GetReadyWithMeWorkflow";
-import { PerformWorlds } from "@/components/performance/PerformWorlds";
 import "@/components/performance/genjutsu.css";
 import heroStill from "@/assets/genjutsu/performance.jpg.asset.json";
 import heroClip from "@/assets/genjutsu/performance.mp4.asset.json";
@@ -25,7 +22,6 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavio
 export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = false, hideWorlds = false, onAsset }: { grwm: boolean; onExperienceChange: (grwm: boolean) => void; embedded?: boolean; hideWorlds?: boolean; onAsset?: AddAsset }) {
   const { user } = useAuth();
   const [tab, setTab] = useState(0);
-  useEffect(() => { if (grwm) document.getElementById("pa-grwm")?.scrollIntoView({ block: "start" }); }, [grwm]);
   const gallery = [
     { key: "perform", eyebrow: "Perform Anywhere", title: "One performance. Any world.", media: <video src={heroClip.url} poster={heroStill.url} muted loop autoPlay playsInline aria-label="Genjutsu performance example" /> },
     { key: "source", eyebrow: "01 / Source video", title: "Capture the motion", media: <img src={motionStill.url} alt="Phone performance used as the motion source" loading="lazy" /> },
@@ -41,7 +37,7 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
           <strong>GENJUTSU · AURORA</strong>
         </div>
         <nav aria-label="Genjutsu sections">
-          {[["pa-scene", "Create"], ["pa-grwm", "Get Ready With Me"], ["pa-lipsync", "Lip sync"], ["pa-costs", "Costs"]].map(([id, label]) => <Button key={id} size="sm" variant="ghost" onClick={() => go(id)}>{label}</Button>)}
+          {<><Button size="sm" variant="ghost" onClick={() => go("pa-scene")}>Create</Button><Button asChild size="sm" variant="ghost"><Link to="/grwm">Get Ready With Me</Link></Button><Button asChild size="sm" variant="ghost"><Link to="/luxury-interior">Luxury Interior</Link></Button><Button asChild size="sm" variant="ghost"><Link to="/lipsync">Lip sync</Link></Button></>}
         </nav>
       </header>
 
@@ -55,7 +51,7 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
           <p>Build the look, choose the world, then let your performance drive the finished scene.</p>
           <div className="genjutsu-actions">
             <Button onClick={() => go("pa-scene")}>Start creating<ArrowUpRight size={14} /></Button>
-            <Button variant="outline" onClick={() => { onExperienceChange(true); go("pa-grwm"); }}>Get Ready With Me</Button>
+            <Button asChild variant="outline"><Link to="/grwm">Get Ready With Me</Link></Button>
             <Button asChild variant="ghost"><Link to="/library">My drafts</Link></Button>
           </div>
         </div>
@@ -74,9 +70,9 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
         <div className="genjutsu-directions">
           {[["01 / DIRECT", "Make the world yours.", "Choose your identity, outfit, location and pose.", "Build a scene", "pa-scene"],
             ["02 / PERFORM", "Keep the energy.", "Add your phone performance — Genjutsu drives the scene with it.", "Open Genjutsu", "pa-scene"],
-            ["03 / RESTYLE", "Change the look.", "Explore wardrobe and scene direction with Get Ready With Me.", "Explore GRWM", "pa-grwm"],
-            ["04 / FINISH", "Your song in the final cut.", "Optional lip sync swaps in the song you want to promote.", "Add lip sync", "pa-lipsync"]].map(([n, h, p, cta, id]) => (
-            <article key={n}><p className="genjutsu-eyebrow">{n}</p><h3>{h}</h3><p>{p}</p><Button size="sm" variant="outline" onClick={() => go(id)}>{cta}<ArrowUpRight size={13} /></Button></article>
+            ["03 / RESTYLE", "Change the look.", "Explore wardrobe and scene direction with Get Ready With Me.", "Explore GRWM", "/grwm"],
+            ["04 / FINISH", "Your song in the final cut.", "Optional lip sync swaps in the song you want to promote.", "Add lip sync", "/lipsync"]].map(([n, h, p, cta, id]) => (
+            <article key={n}><p className="genjutsu-eyebrow">{n}</p><h3>{h}</h3><p>{p}</p>{id.startsWith("/") ? <Button asChild size="sm" variant="outline"><a href={id}>{cta}<ArrowUpRight size={13} /></a></Button> : <Button size="sm" variant="outline" onClick={() => go(id)}>{cta}<ArrowUpRight size={13} /></Button>}</article>
           ))}
         </div>
       </section>
@@ -98,36 +94,13 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
         <div className="mt-6 grid grid-cols-2 gap-2">
           {[[klingRender.url, "Kling 2.6 · 5s render"], [wanRender.url, "Wan 2.2 · 5s render"]].map(([src, label]) => (
             <figure key={label} className="overflow-hidden rounded-lg bg-card">
-              <video src={src} controls playsInline preload="metadata" aria-label={label} className="aspect-[9/16] w-full object-cover" />
+              <video src={src} muted loop autoPlay playsInline preload="auto" aria-label={label} className="aspect-[9/16] w-full object-cover" />
               <figcaption className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground"><Play size={12} />{label}</figcaption>
             </figure>
           ))}
         </div>
       </section>
 
-
-      <section id="pa-grwm" aria-label="Get Ready With Me" className="genjutsu-band scroll-mt-20">
-        <p className="genjutsu-eyebrow">GET READY WITH ME · POWERED BY GENJUTSU</p>
-        <h2 className="mb-2">Restyle the look. Keep the moment.</h2>
-        <FeatureTopBox feature="grwm" className="mx-0 mb-6 sm:mx-0" />
-        <GetReadyWithMeWorkflow />
-      </section>
-
-      <section id="pa-luxury" aria-label="Luxury interior" className="genjutsu-band scroll-mt-20">
-        <p className="genjutsu-eyebrow">SCENE PRESET</p>
-        <h2>Luxury interior.</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Film yourself seated anywhere — Genjutsu rebuilds the world as a Maybach, Rolls-Royce or private jet.</p>
-        <div className="genjutsu-actions"><Button asChild><Link to="/luxury-interior">Open luxury interior<ArrowUpRight size={14} /></Link></Button></div>
-      </section>
-
-      <section id="pa-motion" aria-label="Motion control" className="genjutsu-band scroll-mt-20">
-        <p className="genjutsu-eyebrow">STANDALONE TOOL</p>
-        <h2>Motion control.</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Classic motion control: first frame, last frame and a driving video — on its own page.</p>
-        <div className="genjutsu-actions"><Button asChild><Link to="/motion">Open motion control<ArrowUpRight size={14} /></Link></Button></div>
-      </section>
-
-      <section id="pa-lipsync" aria-label="Lip Sync Studio" className="scroll-mt-20"><LipSyncStudioPage /></section>
 
       <section id="pa-costs" aria-label="Costs" className="genjutsu-band scroll-mt-20">
         <p className="genjutsu-eyebrow">PLAN YOUR SESSION</p>
@@ -139,7 +112,7 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
         </div>
       </section>
 
-      {!hideWorlds && <PerformWorlds />}
+      
     </div>
   </main>;
 }

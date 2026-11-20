@@ -155,7 +155,7 @@ export function GetReadyWithMeWorkflow() {
         <span className="shrink-0 rounded-full border border-border px-2 py-1 text-[11px] text-muted-foreground">Clip ≤ 30s</span>
       </div>
     </div>
-    {loading ? <Loader2 className="animate-spin" /> : !user ? <Button asChild className="w-full"><Link to="/auth" search={{ next: "/perform-anywhere?experience=grwm" }}>Sign in to create</Link></Button> : !draft ? <p role="status">{error ?? "Loading your scene…"}</p> : <>
+    {loading ? <Loader2 className="animate-spin" /> : !user ? <Button asChild className="w-full"><Link to="/auth" search={{ next: "/grwm" }}>Sign in to create</Link></Button> : !draft ? <p role="status">{error ?? "Loading your scene…"}</p> : <>
       <div className="grid grid-cols-3 gap-2">
         {(["identity", "outfit"] as const).map((slot, i) => <label key={slot} className="group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-xl border border-border bg-card p-2 transition hover:border-primary">
           <span className="text-[10px] font-bold uppercase tracking-widest text-primary">0{i + 1}</span>

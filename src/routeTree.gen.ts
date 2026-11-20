@@ -44,6 +44,7 @@ import { Route as EditorRouteImport } from './routes/editor'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as GiftsRouteImport } from './routes/gifts'
 import { Route as GrowthRouteImport } from './routes/growth'
+import { Route as GrwmRouteImport } from './routes/grwm'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as Lagos40RouteImport } from './routes/lagos40'
@@ -408,6 +409,11 @@ const GrowthRoute = GrowthRouteImport.update({
   path: '/growth',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/growth.lazy').then((d) => d.Route))
+const GrwmRoute = GrwmRouteImport.update({
+  id: '/grwm',
+  path: '/grwm',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -1412,6 +1418,7 @@ export interface FileRoutesByFullPath {
   '/gallery': typeof GalleryRoute
   '/gifts': typeof GiftsRoute
   '/growth': typeof GrowthRoute
+  '/grwm': typeof GrwmRoute
   '/home': typeof HomeRoute
   '/jobs': typeof JobsRoute
   '/lagos40': typeof Lagos40Route
@@ -1632,6 +1639,7 @@ export interface FileRoutesByTo {
   '/gallery': typeof GalleryRoute
   '/gifts': typeof GiftsRoute
   '/growth': typeof GrowthRoute
+  '/grwm': typeof GrwmRoute
   '/home': typeof HomeRoute
   '/jobs': typeof JobsRoute
   '/lagos40': typeof Lagos40Route
@@ -1854,6 +1862,7 @@ export interface FileRoutesById {
   '/gallery': typeof GalleryRoute
   '/gifts': typeof GiftsRoute
   '/growth': typeof GrowthRoute
+  '/grwm': typeof GrwmRoute
   '/home': typeof HomeRoute
   '/jobs': typeof JobsRoute
   '/lagos40': typeof Lagos40Route
@@ -2077,6 +2086,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/gifts'
     | '/growth'
+    | '/grwm'
     | '/home'
     | '/jobs'
     | '/lagos40'
@@ -2297,6 +2307,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/gifts'
     | '/growth'
+    | '/grwm'
     | '/home'
     | '/jobs'
     | '/lagos40'
@@ -2518,6 +2529,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/gifts'
     | '/growth'
+    | '/grwm'
     | '/home'
     | '/jobs'
     | '/lagos40'
@@ -2740,6 +2752,7 @@ export interface RootRouteChildren {
   GalleryRoute: typeof GalleryRoute
   GiftsRoute: typeof GiftsRoute
   GrowthRoute: typeof GrowthRoute
+  GrwmRoute: typeof GrwmRoute
   HomeRoute: typeof HomeRoute
   JobsRoute: typeof JobsRoute
   Lagos40Route: typeof Lagos40Route
@@ -3143,6 +3156,13 @@ declare module '@tanstack/react-router' {
       path: '/growth'
       fullPath: '/growth'
       preLoaderRoute: typeof GrowthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/grwm': {
+      id: '/grwm'
+      path: '/grwm'
+      fullPath: '/grwm'
+      preLoaderRoute: typeof GrwmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -4580,6 +4600,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalleryRoute: GalleryRoute,
   GiftsRoute: GiftsRoute,
   GrowthRoute: GrowthRoute,
+  GrwmRoute: GrwmRoute,
   HomeRoute: HomeRoute,
   JobsRoute: JobsRoute,
   Lagos40Route: Lagos40Route,

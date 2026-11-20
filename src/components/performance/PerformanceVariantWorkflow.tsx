@@ -268,10 +268,6 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
           {catalog.references.filter((r) => r.id !== "location" && r.id !== "interior").map((reference) => (
             <input key={reference.id} id={`gj-ref-${kind}-${reference.id}`} ref={(node) => { fileRefs.current[reference.id] = node; }} type="file" accept="image/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, reference.id, "image").catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); event.target.value = ""; }} />
           ))}
-          {hasPose && <Button type="button" size="sm" variant="outline" disabled={depthBusy} onClick={() => void depthPoseFromTake()}>
-            {depthBusy ? <Loader2 className="size-4 animate-spin" /> : <Layers3 className="size-4" />}
-            {depthBusy ? "Building depth guide…" : "Pose from my video · depth guide"}
-          </Button>}
           <label className="grid gap-1 text-xs font-semibold text-primary">Scene direction
             <textarea value={draft.settings.direction ?? ""} maxLength={700} onChange={(e) => { const direction = e.target.value; setDraft((d) => ({ ...d, settings: { ...d.settings, direction } })); }} placeholder="Put the performer in the selected outfit and location. Preserve identity, tattoos, proportions, and styling." />
           </label>
@@ -300,8 +296,6 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
           <input id={`gj-take-${kind}`} type="file" accept="video/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadTake(file).catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); }} />
           <p className="text-xs text-muted-foreground">Approve your scene above, then press “Generate motion preview” on it — your take drives the motion.</p>
           <RecordingReferenceGuide kind={kind} className="max-w-md" />
-          <label htmlFor={`gj-song-${kind}`} className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold"><Upload className="size-4 text-primary" />{draft.audioUrl ? "Soundtrack added · replace" : "Optional soundtrack"}</label>
-          <input id={`gj-song-${kind}`} type="file" accept="audio/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(file, "soundtrack", "audio").catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); }} />
           <GenjutsuModelNotes motion="Genjutsu · Kling 2.6 Motion Control via Kie" scene="Nano Banana via Kie" />
         </GenjutsuStep>
 
@@ -364,8 +358,6 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
           {!compact && <RecordingReferenceGuide kind={kind} className="my-3 max-w-md" />}
           <input type="file" accept="video/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, "original-performance", "video"); }} />
           
-          <h3 className="mt-5 font-semibold">Optional soundtrack</h3>
-          <input type="file" accept="audio/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, "soundtrack", "audio"); }} />
           
         </section>
       </div>
