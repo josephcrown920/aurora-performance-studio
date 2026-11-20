@@ -30,8 +30,13 @@ import {
 import { exportAdCreativeZip, META_PLACEMENTS, type AdAssetKind } from "@/lib/ads-export";
 import { PageSpinner } from "@/components/PageSpinner";
 import { AuthRedirect } from "@/components/AuthRedirect";
+import { AgenticAdsStudio } from "@/components/ads/AgenticAdsStudio";
 
-export const Route = createLazyFileRoute("/ads")({ component: AdsStudioPage });
+function AdsPage() {
+  return <div className="min-h-screen bg-background text-foreground"><AgenticAdsStudio /><details className="mx-auto max-w-5xl px-4 pb-16"><summary className="cursor-pointer text-sm font-semibold text-muted-foreground">Or export a finished Aurora creative</summary><AdsStudioPage /></details></div>;
+}
+
+export const Route = createLazyFileRoute("/ads")({ component: AdsPage });
 
 const CTAS = ["Learn more", "Shop now", "Sign up", "Get offer", "Contact us"] as const;
 const FLOW = {

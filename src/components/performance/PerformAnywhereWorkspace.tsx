@@ -10,6 +10,7 @@ import heroStill from "@/assets/genjutsu/performance.jpg.asset.json";
 import heroClip from "@/assets/genjutsu/performance.mp4.asset.json";
 import motionStill from "@/assets/genjutsu/motion.jpg.asset.json";
 import frameStill from "@/assets/genjutsu/frame.jpg.asset.json";
+import { GenjutsuCreateCard } from "@/components/performance/GenjutsuCreateCard";
 import { FeatureTopBox } from "@/components/visual/FeatureTopBox";
 
 type AddAsset = (url: string, kind: "image" | "video", name: string, place?: boolean) => void;
@@ -54,6 +55,8 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
           </div>
         </div>
       </section>
+
+      <GenjutsuCreateCard onContinue={() => go("pa-scene")} />
 
       <div className="genjutsu-tabs" role="tablist" aria-label="Genjutsu showcase">
         {TABS.map((label, i) => <Button key={label} role="tab" aria-selected={tab === i} size="sm" variant={tab === i ? "secondary" : "ghost"} onClick={() => setTab(i)}>{label}</Button>)}

@@ -405,6 +405,11 @@ function SpinPage() {
         </Link>
 
         <FeatureTopBox feature="tiktok30" className="mx-0 mb-6 sm:mx-0" />
+        <section className="relative mb-6 overflow-hidden rounded-2xl border border-border">
+          <div className="grid grid-cols-4">{["/josh/josh-pink-mic-portrait.jpg","/josh/josh-concert-performance.webp","/josh/josh-orange-performance.jpg","/josh/josh-blue-portrait.webp"].map((src) => <img key={src} src={src} alt="Josh" className="aspect-[3/4] h-full w-full object-cover" />)}</div>
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
+          <div className="absolute bottom-0 p-5"><p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">TikTok30 · Built for virality</p><h2 className="text-3xl font-black uppercase tracking-tight sm:text-5xl">Go viral on TikTok in 30 seconds.</h2><p className="mt-1 text-sm text-muted-foreground">30 scroll-stopping shots with the same face, hooks built for the first second.</p></div>
+        </section>
         <header className="workspace-heading"><h1>TIKTOK30</h1><span>1–2 photos in · 30 shots out</span></header>
         <p className="mt-3 text-sm text-muted-foreground">Upload one or two photos of the same person, describe the vibe, and get 30 different shots with the same face in every one.</p>
 
