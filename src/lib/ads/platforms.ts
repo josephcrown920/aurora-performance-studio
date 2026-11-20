@@ -25,11 +25,11 @@ const META_OBJ: NativeObjective[] = [
 ];
 
 export const NATIVE: Record<NativePlatform, PlatformDef> = {
-  meta: { label: "Facebook", manager: "Meta Ads Manager", url: "https://adsmanager.facebook.com/adsmanager/manage/campaigns", levels: ["Campaign", "Ad set", "Ad"], cpm: 7,
+  meta: { label: "Facebook", manager: "Meta Ads Manager", url: "https://adsmanager.facebook.com/adsmanager/creation", levels: ["Campaign", "Ad set", "Ad"], cpm: 7,
     placements: ["Facebook Feed", "Facebook Reels", "Facebook Stories", "Facebook Video Feeds", "Marketplace", "Audience Network"], objectives: META_OBJ },
-  instagram: { label: "Instagram", manager: "Meta Ads Manager", url: "https://adsmanager.facebook.com/adsmanager/manage/campaigns", levels: ["Campaign", "Ad set", "Ad"], cpm: 6,
+  instagram: { label: "Instagram", manager: "Meta Ads Manager", url: "https://adsmanager.facebook.com/adsmanager/creation", levels: ["Campaign", "Ad set", "Ad"], cpm: 6,
     placements: ["Instagram Feed", "Instagram Reels", "Instagram Stories", "Instagram Explore", "Explore home"], objectives: META_OBJ },
-  whatsapp: { label: "WhatsApp", manager: "Meta Ads Manager · Click-to-WhatsApp", url: "https://adsmanager.facebook.com/adsmanager/manage/campaigns", levels: ["Campaign", "Ad set", "Ad"], cpm: 6.5,
+  whatsapp: { label: "WhatsApp", manager: "Meta Ads Manager · Click-to-WhatsApp", url: "https://adsmanager.facebook.com/adsmanager/creation", levels: ["Campaign", "Ad set", "Ad"], cpm: 6.5,
     placements: ["Facebook Feed", "Instagram Feed", "Instagram Stories", "WhatsApp Status"],
     objectives: [
       { id: "engagement", label: "Engagement · Messages", hint: "Start WhatsApp chats with fans", unit: "conversations", cpr: 0.9 },
