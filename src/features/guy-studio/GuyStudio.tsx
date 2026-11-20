@@ -1,6 +1,6 @@
 import "./guy-studio.css";
 import { takeEditorHandoff } from "@/lib/genjutsu-handoff";
-import { productionStatus, STORYBOARD_IMAGE_ENGINE, STORYBOARD_VIDEO_ENGINE, type ProductionShot } from "@/lib/guy/storyboard-production";
+import { canStartMotion, motionEstimate, productionStatus, resetShot, STORYBOARD_IMAGE_ENGINE, STORYBOARD_VIDEO_ENGINE, type ProductionShot } from "@/lib/guy/storyboard-production";
 import { computeCost } from "@/lib/pricing";
 import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
@@ -202,6 +202,7 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
   const [voiceOn, setVoiceOn] = useState(false);
   const [genBusy, setGenBusy] = useState(false);
   const [productionBoard, setProductionBoard] = useState<ProductionShot[]>([]);
+  const boardLoaded = useRef(false);
   const [mode, setMode] = useState<"start" | "edit" | "canvas" | "layers" | "workflows" | "creative" | "perform">(initialMode);
   // Let the app shell show the tab bar + starred sidebar only on the cover screen.
   useEffect(() => {
@@ -802,13 +803,27 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
     return out.filter((f) => f.data);
   }
 
+  useEffect(() => {
+    boardLoaded.current = false;
+    try { const raw = localStorage.getItem(`aurora-storyboard:${sessionName}`); setProductionBoard(raw ? JSON.parse(raw) as ProductionShot[] : []); } catch { setProductionBoard([]); }
+    boardLoaded.current = true;
+  }, [sessionName]);
+  useEffect(() => {
+    if (!boardLoaded.current) return;
+    try { if (productionBoard.length) localStorage.setItem(`aurora-storyboard:${sessionName}`, JSON.stringify(productionBoard)); else localStorage.removeItem(`aurora-storyboard:${sessionName}`); } catch { /* storage full */ }
+  }, [productionBoard, sessionName]);
+  const updateShot = (i: number, f: (s: ProductionShot) => ProductionShot) => setProductionBoard((b) => b.map((s, j) => j === i ? f(s) : s));
+
   /** Reviewed Seedream plates first, then explicitly approved Seedance clips. */
-  async function buildStoryboard(phase: "frames" | "motion") {
-    if (genBusy || !productionBoard.length) return;
+  async function buildStoryboard(phase: "frames" | "motion", only?: number, board?: ProductionShot[]) {
+    const source = board ?? productionBoard;
+    if (genBusy || !source.length) return;
+    if (phase === "motion" && !canStartMotion(source)) return;
     setGenBusy(true);
-    const next = [...productionBoard];
+    const next = [...source];
     try {
       for (const [i, shot] of next.entries()) {
+        if (only !== undefined && i !== only) continue;
         if (phase === "frames" ? !!shot.frame : !!shot.result) continue;
         setMsgs((m) => [...m, { role: "assistant", agent: "orchestrator", text: `${phase === "frames" ? "Seedream frame" : "Seedance shot"} ${i + 1} of ${next.length}…` }]);
         try {
@@ -816,9 +831,9 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
             const frame = await generateImage(shot.prompt, STORYBOARD_IMAGE_ENGINE, undefined, false, [], undefined, true);
             next[i] = { kind: shot.kind, prompt: shot.prompt, dur: shot.dur, frame };
           } else {
-            if (!shot.frame) throw new Error("Generate and review this storyboard frame first.");
+            if (!shot.frame || !shot.approved) throw new Error("Approve this storyboard frame first.");
             const url = shot.kind === "video" ? await generateVideo(shot.prompt, STORYBOARD_VIDEO_ENGINE, motionPhrase(motion), { image: await urlToBlob(shot.frame), duration: `${shot.dur}s`, resolution, characterLock: true, automaticDepth: false }) : shot.frame;
-            next[i] = { kind: shot.kind, prompt: shot.prompt, dur: shot.dur, frame: shot.frame, result: url };
+            next[i] = { kind: shot.kind, prompt: shot.prompt, dur: shot.dur, frame: shot.frame, approved: true, result: url };
             const a: Asset = { id: uid(), name: `shot_${String(i + 1).padStart(2, "0")}.${shot.kind === "video" ? "mp4" : "png"}`, kind: shot.kind, url, dur: shot.dur, generated: true };
             setAssets((x) => [...x, a]); addToTimeline(a, "V1");
           }
@@ -1038,8 +1053,25 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
       <StudioModeDock mode={mode} onMode={setMode} />
       {!!productionBoard.length && <section aria-label="Production storyboard" className="border-b border-border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-bold">Production storyboard · Seedream → Seedance</h2><p className="mt-1 text-xs text-muted-foreground">{productionBoard.length} shots · Frames first, approved motion second</p></div><Button variant="ghost" disabled={genBusy} onClick={() => setProductionBoard([])}>Dismiss</Button></div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{productionBoard.map((shot, i) => <article key={i} className="min-w-0 rounded-md border border-border p-3">{shot.frame && <img src={shot.frame} alt={`Storyboard frame ${i + 1}`} className="mb-2 aspect-video w-full rounded object-cover" />}<label className="text-xs">Shot {i + 1}<textarea aria-label={`Storyboard shot ${i + 1}`} disabled={genBusy || !!shot.frame} value={shot.prompt} onChange={(e) => setProductionBoard((board) => board.map((s, j) => j === i ? { ...s, prompt: e.target.value } : s))} className="mt-2 w-full resize-y rounded border border-input bg-background p-2" /></label>{shot.error && <p role="alert" className="mt-2 text-xs text-destructive">{shot.error}</p>}</article>)}</div>
-        <div className="mt-3 flex flex-wrap gap-2"><Button disabled={genBusy || productionBoard.every((shot) => shot.frame)} onClick={() => { const estimate = computeCost({ features: ["image"] }).total * productionBoard.filter((shot) => !shot.frame).length; if (window.confirm(`Generate Seedream storyboard frames? Estimated ${estimate} Aura. Provider charges apply; no fallback.`)) void buildStoryboard("frames"); }}>Generate storyboard frames</Button><Button variant="outline" disabled={genBusy || productionBoard.some((shot) => !shot.frame) || productionBoard.every((shot) => shot.result)} onClick={() => { const estimate = productionBoard.filter((shot) => !shot.result).reduce((sum, shot) => sum + (shot.kind === "video" ? computeCost({ features: ["video"], model: "seedance-2.5", durationSeconds: shot.dur }).total : 0), 0); if (window.confirm(`Approve these frames and start Seedance motion? Estimated ${estimate} Aura. Provider charges apply; no fallback.`)) void buildStoryboard("motion"); }}>Approve frames & generate clips</Button></div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{productionBoard.map((shot, i) => <article key={i} className="min-w-0 rounded-md border border-border p-3">
+          <div className="mb-2 flex items-center justify-between text-xs"><span className="font-semibold">Shot {i + 1} · {shot.dur}s</span><span className={shot.result ? "text-primary" : shot.approved ? "text-primary" : "text-muted-foreground"}>{shot.result ? "Clip ready" : shot.approved ? "Approved" : shot.frame ? "Review frame" : "Planned"}</span></div>
+          {shot.frame && <img src={shot.frame} alt={`Storyboard frame ${i + 1}`} className="mb-2 aspect-video w-full rounded object-cover" />}
+          <textarea aria-label={`Storyboard shot ${i + 1}`} disabled={genBusy || !!shot.result} value={shot.prompt} onChange={(e) => updateShot(i, (s) => resetShot(s, e.target.value))} className="w-full resize-y rounded border border-input bg-background p-2 text-xs" />
+          <label className="mt-2 flex items-center gap-2 text-xs">Seconds<input type="number" min={3} max={10} disabled={genBusy || !!shot.result} value={shot.dur} onChange={(e) => updateShot(i, (s) => ({ ...s, dur: Math.max(3, Math.min(10, Number(e.target.value) || 5)), result: undefined }))} className="w-16 rounded border border-input bg-background px-2 py-1" /></label>
+          {shot.error && <p role="alert" className="mt-2 text-xs text-destructive">{shot.error}</p>}
+          <div className="mt-2 flex flex-wrap gap-1">
+            {shot.frame && !shot.result && <Button size="sm" variant={shot.approved ? "secondary" : "default"} disabled={genBusy} onClick={() => updateShot(i, (s) => ({ ...s, approved: !s.approved }))}>{shot.approved ? "Unapprove" : "Approve"}</Button>}
+            {shot.frame && !shot.result && <Button size="sm" variant="outline" disabled={genBusy} onClick={() => { if (window.confirm(`Redo Seedream frame for shot ${i + 1}? Estimated ${computeCost({ features: ["image"] }).total} Aura.`)) { const board = productionBoard.map((s, j) => j === i ? resetShot(s) : s); setProductionBoard(board); void buildStoryboard("frames", i, board); } }}>Redo frame</Button>}
+            {!shot.result && <Button size="sm" variant="ghost" disabled={genBusy} onClick={() => setProductionBoard((b) => b.filter((_, j) => j !== i))}>Delete</Button>}
+          </div>
+        </article>)}
+          <button type="button" disabled={genBusy} onClick={() => setProductionBoard((b) => [...b, { kind: "video", prompt: "New shot — describe the action", dur: 5 }])} className="min-h-24 rounded-md border border-dashed border-border text-xs text-muted-foreground hover:text-foreground">+ Add shot</button>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2"><Button disabled={genBusy || productionBoard.every((shot) => shot.frame)} onClick={() => { const estimate = computeCost({ features: ["image"] }).total * productionBoard.filter((shot) => !shot.frame).length; if (window.confirm(`Generate Seedream storyboard frames? Estimated ${estimate} Aura. Provider charges apply; no fallback.`)) void buildStoryboard("frames"); }}>Generate storyboard frames</Button>
+          <Button variant="outline" disabled={genBusy || productionBoard.every((s) => !s.frame || s.approved)} onClick={() => setProductionBoard((b) => b.map((s) => s.frame ? { ...s, approved: true } : s))}>Approve all frames</Button>
+          <Button variant="outline" disabled={genBusy || !canStartMotion(productionBoard)} onClick={() => { const estimate = motionEstimate(productionBoard, (d) => computeCost({ features: ["video"], model: "seedance-2.5", durationSeconds: d }).total); if (window.confirm(`Start Seedance clips for approved frames? Estimated ${estimate} Aura. Provider charges apply; no fallback.`)) void buildStoryboard("motion"); }}>Generate Seedance clips</Button>
+          {!canStartMotion(productionBoard) && !productionStatus(productionBoard).complete && <span className="text-xs text-muted-foreground">Approve every frame to unlock clips.</span>}
+        </div>
       </section>}
       <div id="main" className="flex min-w-0 flex-1 flex-col">
       <div className="hidden h-10 items-center gap-2 border-b border-border px-4 text-xs lg:flex">
