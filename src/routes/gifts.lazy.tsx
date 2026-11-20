@@ -53,7 +53,7 @@ function GiftsPage() {
   const enabled = !!user;
   const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => profileFn(), enabled });
   const admin = useQuery({ queryKey: ["am-admin", user?.id], queryFn: () => adminFn(), enabled });
-  const isAdmin = !!(admin.data as { isAdmin?: boolean } | undefined)?.isAdmin || admin.data === true;
+  const isAdmin = !!admin.data?.isAdmin;
   const mine = useQuery({ queryKey: ["gifts-mine", user?.id], queryFn: () => mineFn(), enabled });
   const all = useQuery({ queryKey: ["gifts-all", user?.id], queryFn: () => allFn(), enabled: enabled && isAdmin });
 
