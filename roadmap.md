@@ -162,3 +162,6 @@
 - [ ] Remove clutter notes shown in the creator's screenshots across every page.
 - [ ] Fix the Create page row colors to match the creator's multi-colour reference (not green/black).
 - [ ] Billing page crash + Paystack checkout check
+- [x] Link the live Paystack connector and verify its app credentials with a read-only bank lookup; no charge made.
+- [ ] Verify customer Paystack checkout and Aura fulfilment end-to-end; credential success alone is not payment proof.
+- [ ] Add a built-in payment option alongside Paystack, preserving existing geo pricing; blocked on the seller's legal/home country and provider approval.
