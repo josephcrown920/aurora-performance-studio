@@ -29,7 +29,8 @@
       "distribution": "store",
       "env": {
         "EXPO_PUBLIC_DOMAIN": "auroraperformancestudio.com",
-        "EAS_NO_VCS": "1"
+        "EAS_NO_VCS": "1",
+        "npm_config_legacy_peer_deps": "true"
       },
       "android": {
         "buildType": "app-bundle"
