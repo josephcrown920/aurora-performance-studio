@@ -938,8 +938,6 @@ function MotionStudio() {
               { m: "reskin"       as Mode, label: "Performance Shot", Icon: Users        },
               { m: "pose"         as Mode, label: "Pose → Video",     Icon: Wand2        },
               { m: "transfer"     as Mode, label: "Motion Transfer",  Icon: Clapperboard },
-              { m: "workflow"     as Mode, label: "Guided Workflow",  Icon: Sparkles     },
-              { m: "music-video"  as Mode, label: "Music Video",      Icon: Music2       },
             ]).map(({ m, label, Icon }) => (
               <button
                 key={m}
@@ -1963,8 +1961,6 @@ const MOTION_CAPABILITIES = [
   { title: "Performance Shot", body: "Your phone clip drives a new take. Face, outfit and scene stay locked." },
   { title: "Pose → Video", body: "Stage a still into a cinematic pose, then animate it with a camera move." },
   { title: "Motion Transfer", body: "Copy the exact movement from any video onto your character image." },
-  { title: "Guided Workflow", body: "Step-by-step multi-angle builds: Build a Scene and multi-angle builds." },
-  { title: "Music Video", body: "Beat-sync cuts and AI performance from your track." },
 ];
 
 function MotionInspirationBlock() {

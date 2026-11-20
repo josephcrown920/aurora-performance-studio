@@ -73,6 +73,9 @@ const STUDIO_FEATURES: Feature[] = [
   { to: "/multiangle",         label: "Multi-Angle Camera", icon: Camera,  previewImg: "/nav-previews/avatar.jpg",        badge: "New" },
   { to: "/colors", label: "Colors Studio", icon: Palette, previewImg: "/nav-previews/studio.jpg" },
   { to: "/library",         label: "My Video Library", icon: Camera },
+  { to: "/layers",          label: "Layers",                icon: Layers },
+  { to: "/canvas",          label: "FlowAurora Canvas",     icon: Workflow },
+  { to: "/cli",             label: "Aurora CLI",            icon: Sparkles },
   { to: "/scene-builder",   label: "Scene Builder",         icon: Layers,   previewImg: "/nav-previews/scene-builder.jpg" },
   { to: "/admin/comfy",     label: "ComfyUI (Admin)", icon: Workflow, adminOnly: true },
 ];
@@ -100,7 +103,6 @@ const CONTENT_FEATURES: Feature[] = [
   { to: "/avatar",          label: "Talking Avatars",icon: UserCircle2 },
   { to: "/soul",            label: "Soul Studio",    icon: Sparkles,   badge: "New" },
   { to: "/content-machine", label: "Content Machine",icon: LayoutGrid },
-  { to: "/ads",             label: "Ads Studio",     icon: Megaphone },
 ];
 
 const ACCOUNT_FEATURES: Feature[] = [
@@ -128,7 +130,6 @@ export const ARCHIVED_FEATURES: Feature[] = [
   { to: "/roadmap",          label: "Roadmap",          icon: Sparkles },
   { to: "/workflows",        label: "Workflows",        icon: Sparkles },
   { to: "/clips",            label: "Clips",            icon: Sparkles },
-  { to: "/cli",              label: "CLI",              icon: Sparkles },
   { to: "/gifts",            label: "Gifts",            icon: Sparkles },
 ];
 

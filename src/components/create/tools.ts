@@ -8,4 +8,7 @@ export const HUB_TOOLS: HubTool[] = [
   { to: "/puremix", name: "PureMix Mastering", tag: "Music mixing & mastering", cost: "PREVIEW", img: "/nav-previews/music-video.jpg" },
   { to: "/soul", name: "Soul Studio", tag: "Artist identity & creative direction", cost: "PER RENDER", img: "/nav-previews/avatar.jpg" },
   { to: "/studio", name: "GUI Studio", tag: "Your complete video editor", cost: "FREE EDIT", img: "/nav-previews/studio.jpg" },
+  { to: "/layers", name: "Layers", tag: "Layered image studio", cost: "PER RENDER", img: "/nav-previews/studio.jpg" },
+  { to: "/canvas", name: "FlowAurora Canvas", tag: "Node graph creative canvas", cost: "PER RENDER", img: "/nav-previews/scene-builder.jpg" },
+  { to: "/cli", name: "Aurora CLI", tag: "Generate from your terminal", cost: "FREE", img: "/nav-previews/video-agent.jpg" },
 ];

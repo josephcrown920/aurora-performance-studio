@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, ArrowUpRight, Play } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { PerformanceVariantWorkflow } from "@/components/performance/PerformanceVariantWorkflow";
@@ -10,8 +10,6 @@ import heroStill from "@/assets/genjutsu/performance.jpg.asset.json";
 import heroClip from "@/assets/genjutsu/performance.mp4.asset.json";
 import motionStill from "@/assets/genjutsu/motion.jpg.asset.json";
 import frameStill from "@/assets/genjutsu/frame.jpg.asset.json";
-import klingRender from "@/assets/perform/motion-kling.mp4.asset.json";
-import wanRender from "@/assets/perform/motion-wan.mp4.asset.json";
 import { FeatureTopBox } from "@/components/visual/FeatureTopBox";
 
 type AddAsset = (url: string, kind: "image" | "video", name: string, place?: boolean) => void;
@@ -64,22 +62,19 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
         {ordered.map((g) => <article key={g.key}>{g.media}<figcaption><small>{g.eyebrow.toUpperCase()}</small><strong>{g.title}</strong></figcaption></article>)}
       </div>
 
-      <section className="genjutsu-band" aria-label="How Genjutsu works">
-        <p className="genjutsu-eyebrow">FROM PHONE TAKE TO CREATIVE DIRECTION</p>
-        <h2>Build the scene. Bring your performance.</h2>
-        <div className="genjutsu-directions">
-          {[["01 / DIRECT", "Make the world yours.", "Choose your identity, outfit, location and pose.", "Build a scene", "pa-scene"],
-            ["02 / PERFORM", "Keep the energy.", "Add your phone performance — Genjutsu drives the scene with it.", "Open Genjutsu", "pa-scene"],
-            ["03 / RESTYLE", "Change the look.", "Explore wardrobe and scene direction with Get Ready With Me.", "Explore GRWM", "/grwm"],
-            ["04 / FINISH", "Your song in the final cut.", "Optional lip sync swaps in the song you want to promote.", "Add lip sync", "/lipsync"]].map(([n, h, p, cta, id]) => (
-            <article key={n}><p className="genjutsu-eyebrow">{n}</p><h3>{h}</h3><p>{p}</p>{id.startsWith("/") ? <Button asChild size="sm" variant="outline"><a href={id}>{cta}<ArrowUpRight size={13} /></a></Button> : <Button size="sm" variant="outline" onClick={() => go(id)}>{cta}<ArrowUpRight size={13} /></Button>}</article>
-          ))}
-        </div>
+      <section aria-label="Perform Anywhere experiences" className="grid grid-cols-1 gap-3 sm:grid-cols-2 my-8">
+        {[["/perform-anywhere", "Perform Anywhere", "Your performance drives any world.", heroStill.url],
+          ["/grwm", "Get Ready With Me", "Mirror clip to a styled vanity moment.", frameStill.url],
+          ["/luxury-interior", "Luxury Interior", "Perform inside premium cars and rooms.", motionStill.url],
+          ["/motion", "Motion Control", "First frame, last frame, classic motion.", heroStill.url]].map(([to, t, d, img]) => (
+          <Link key={to} to={to} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl border border-border">
+            <img src={img} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+            <div className="absolute bottom-0 p-5"><h3 className="text-3xl font-black uppercase tracking-tight">{t}</h3><p className="mt-1 text-sm text-muted-foreground">{d}</p><span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary">Open<ArrowUpRight size={14} /></span></div>
+          </Link>))}
       </section>
 
       <section id="pa-scene" aria-label="Build your scene" className="genjutsu-band scroll-mt-20">
-        <p className="genjutsu-eyebrow">STEP 01 – 02 · SCENE + MOTION</p>
-        <h2>Bring the take. Direct what happens next.</h2>
         <div className="mt-6">
           {user ? <PerformanceVariantWorkflow kind="build_scene" mode="anywhere" compact /> : <>
             <PerformanceSourceStrip references={{}} phoneVideoUrl={null} />
@@ -88,31 +83,6 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
         </div>
       </section>
 
-      <section aria-label="Real motion renders" className="genjutsu-band">
-        <p className="genjutsu-eyebrow">REAL GENJUTSU RENDERS · KIE</p>
-        <h2>More performances. More possibilities.</h2>
-        <div className="mt-6 grid grid-cols-2 gap-2">
-          {[[klingRender.url, "Kling 2.6 · 5s render"], [wanRender.url, "Wan 2.2 · 5s render"]].map(([src, label]) => (
-            <figure key={label} className="overflow-hidden rounded-lg bg-card">
-              <video src={src} muted loop autoPlay playsInline preload="auto" aria-label={label} className="aspect-[9/16] w-full object-cover" />
-              <figcaption className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground"><Play size={12} />{label}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-
-
-      <section id="pa-costs" aria-label="Costs" className="genjutsu-band scroll-mt-20">
-        <p className="genjutsu-eyebrow">PLAN YOUR SESSION</p>
-        <h2>Explore first. Review costs before rendering.</h2>
-        <div className="genjutsu-directions">
-          <article><p className="genjutsu-eyebrow">EXPLORE</p><h3>Free to prepare</h3><p>Upload references, set up motion and save drafts without spending Aura.</p></article>
-          <article><p className="genjutsu-eyebrow">RENDER</p><h3>Pay per render</h3><p>Each render shows its Aura price first. Cost depends on model, length and resolution.</p></article>
-          <article><p className="genjutsu-eyebrow">CONTROL</p><h3>Your budget comes first</h3><p>Nothing renders until you confirm. Finished videos land in your drafts and the video editor.</p></article>
-        </div>
-      </section>
-
-      
     </div>
   </main>;
 }
