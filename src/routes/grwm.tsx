@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { GetReadyWithMeWorkflow } from "@/components/performance/GetReadyWithMeWorkflow";
+import { PerformanceVariantWorkflow } from "@/components/performance/PerformanceVariantWorkflow";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 import { FeatureTopBox } from "@/components/visual/FeatureTopBox";
 import "@/components/performance/genjutsu.css";
 
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/grwm")({
 });
 
 function GrwmPage() {
+  const { user } = useAuth();
   return <main className="genjutsu min-h-screen pb-24">
     <div className="genjutsu-inner">
       <header className="genjutsu-nav">
@@ -29,7 +32,7 @@ function GrwmPage() {
       </header>
       <FeatureTopBox feature="grwm" className="mx-0 mb-6 sm:mx-0" />
       <section aria-label="Get Ready With Me" className="genjutsu-band">
-        <GetReadyWithMeWorkflow />
+        {user ? <PerformanceVariantWorkflow kind="build_scene" mode="anywhere" compact experience="grwm" /> : <Button asChild><Link to="/auth" search={{ next: "/grwm" }}>Sign in to create</Link></Button>}
       </section>
     </div>
   </main>;

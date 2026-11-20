@@ -112,7 +112,7 @@ export async function generateVideo(
   prompt: string,
   engine: string,
   motion: string,
-  opts: { image?: Blob | undefined; lastFrame?: Blob | undefined; video?: Blob | undefined; audio?: Blob | undefined; depth?: Blob | undefined; refs?: Blob[]; characterLock?: boolean; duration?: string; resolution?: string; onStatus?: (s: string) => void } = {},
+  opts: { image?: Blob | undefined; lastFrame?: Blob | undefined; video?: Blob | undefined; audio?: Blob | undefined; depth?: Blob | undefined; refs?: Blob[]; characterLock?: boolean; duration?: string; resolution?: string; automaticDepth?: boolean; onStatus?: (s: string) => void } = {},
 ): Promise<string> {
   const draft = isDraftMode();
   const lock = opts.characterLock ? await lockedCharacter() : { guide: "", refs: [] as Blob[] };
@@ -137,7 +137,7 @@ export async function generateVideo(
   const body: Record<string, unknown> = { prompt: withCreativeContext(prompt), engine, motion, duration: draft ? "4s" : opts.duration ?? "6s", resolution: opts.resolution, draft };
   let image = opts.image;
   let depth = opts.depth;
-  if (motion.trim() && !depth) {
+  if (opts.automaticDepth !== false && motion.trim() && !depth) {
     if (!image) {
       opts.onStatus?.("Creating the scene reference…");
       image = await urlToBlob(await generateImage(prompt, ""));

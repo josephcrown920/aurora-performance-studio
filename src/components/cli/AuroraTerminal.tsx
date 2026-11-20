@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { parseBrowserCommand } from "@/lib/cli-browser";
+import { useAuth } from "@/hooks/use-auth";
+import { useNavigate } from "@tanstack/react-router";
 
 type Line = { kind: "in" | "out" | "ok" | "err"; text: string };
 
-const BOOT: Line[] = [{ kind: "out", text: "aurora-cli v1.2.0 — type `help` to see commands" }];
+const BOOT: Line[] = [{ kind: "out", text: "Aurora terminal — account and live quote commands ready" }];
 
 function runCommand(raw: string): Line[] {
   const cmd = raw.trim();
@@ -26,33 +29,8 @@ function runCommand(raw: string): Line[] {
   }
   const sub = isAurora ? rest[0] : head;
   const tail = isAurora ? rest.slice(1).join(" ") : args;
-  if (sub === "login") {
-    out.push({
-      kind: "out",
-      text: "→ Visit https://auroraperformancestudio.com/cli/authorize",
-    });
-    out.push({ kind: "out", text: "→ Enter device code: A7K9-QM3R" });
-    out.push({ kind: "ok", text: "✓ Signed in as you@studio" });
-  } else if (sub === "whoami") {
-    out.push({ kind: "ok", text: "✓ you@studio · 2,500 Aura · plan: Creator" });
-  } else if (sub === "estimate") {
-    out.push({ kind: "out", text: "Example: aurora estimate calls /api/estimate without rendering." });
-    out.push({ kind: "ok", text: "✓ Sample estimate: 100 Aura · no generation started" });
-  } else if (sub === "generate") {
-    const m = tail.match(/--prompt\s+"([^"]+)"/);
-    const o = tail.match(/--out\s+(\S+)/);
-    out.push({ kind: "out", text: `↻ Rendering: ${m?.[1] ?? "cinematic shot"} (Nano Banana Pro)` });
-    out.push({ kind: "ok", text: `✓ Saved to ${o?.[1] ?? "shot.png"} · 10 Aura` });
-  } else if (sub === "video") {
-    const m = tail.match(/--prompt\s+"([^"]+)"/);
-    out.push({
-      kind: "out",
-      text: `↻ Generating 5s video: ${m?.[1] ?? "cinematic motion"} (Seedance 2.0)`,
-    });
-    out.push({ kind: "ok", text: "✓ Saved to clip.mp4 · 100 Aura" });
-  } else if (sub === "lipsync") {
-    out.push({ kind: "out", text: "↻ Aligning audio → mouth shapes (Sync 1.9)" });
-    out.push({ kind: "ok", text: "✓ Saved to lipsync.mp4 · 60 Aura" });
+  if (["generate", "video", "lipsync"].includes(sub ?? "")) {
+    out.push({ kind: "out", text: "No render started. Use the installed Aurora CLI for file output, or open Studio to review the price and generate." });
   } else {
     out.push({ kind: "err", text: `unknown subcommand: ${sub ?? "(none)"}` });
   }
@@ -76,6 +54,9 @@ export function AuroraTerminal({
   className,
   title = "aurora-cli — live",
 }: AuroraTerminalProps) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [working, setWorking] = useState(false);
   const [lines, setLines] = useState<Line[]>(BOOT);
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<string[]>([]);
@@ -87,13 +68,33 @@ export function AuroraTerminal({
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [lines]);
 
-  const submit = (raw: string) => {
+  const submit = async (raw: string) => {
+    if (working) return;
     if (raw.trim() === "clear") {
       setLines(BOOT);
       return;
     }
-    const next = runCommand(raw);
-    setLines((prev) => [...prev, ...next]);
+    const parsed = parseBrowserCommand(raw);
+    setWorking(true);
+    try {
+      if (parsed.command === "login") { if (user) setLines((prev) => [...prev, { kind: "in", text: raw }, { kind: "ok", text: "Your Aurora account is already signed in." }]); else await navigate({ to: "/auth", search: { next: "/cli" } }); }
+      else if (parsed.command === "whoami") {
+        if (!user) throw new Error("Sign in to read your account balance.");
+        const response = await fetch("/api/balance");
+        if (!response.ok) throw new Error("Could not read your balance.");
+        const data = await response.json() as { creditsAvailable: number };
+        setLines((prev) => [...prev, { kind: "in", text: raw }, { kind: "ok", text: `${data.creditsAvailable} Aura available · signed-in account` }]);
+      } else if (parsed.command === "estimate" || parsed.dryRun) {
+        const query = new URLSearchParams({ kind: parsed.kind, duration: parsed.seconds });
+        const response = await fetch(`/api/estimate?${query}`);
+        const data = await response.json() as { credits?: number; total?: number; quote?: { total?: number }; error?: string };
+        if (!response.ok) throw new Error(data.error ?? "Quote unavailable.");
+        const total = data.credits ?? data.total ?? data.quote?.total;
+        if (typeof total !== "number") throw new Error("Quote did not include an Aura price.");
+        setLines((prev) => [...prev, { kind: "in", text: raw }, { kind: "ok", text: `Live estimate: ${total} Aura · no generation started` }]);
+      } else setLines((prev) => [...prev, ...runCommand(raw)]);
+    } catch (error) { setLines((prev) => [...prev, { kind: "err", text: error instanceof Error ? error.message : "Command failed" }]); }
+    finally { setWorking(false); }
     if (raw.trim()) setHistory((h) => [...h, raw]);
     setHIdx(-1);
   };
@@ -147,11 +148,13 @@ export function AuroraTerminal({
           <span className="text-cyan-300">$</span>
           <input
             ref={inputRef}
+            aria-label="Terminal command"
+            disabled={working}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                submit(input);
+                void submit(input);
                 setInput("");
               } else if (e.key === "ArrowUp") {
                 e.preventDefault();

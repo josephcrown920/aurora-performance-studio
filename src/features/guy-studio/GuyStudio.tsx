@@ -1,5 +1,7 @@
 import "./guy-studio.css";
 import { takeEditorHandoff } from "@/lib/genjutsu-handoff";
+import { productionStatus, STORYBOARD_IMAGE_ENGINE, STORYBOARD_VIDEO_ENGINE, type ProductionShot } from "@/lib/guy/storyboard-production";
+import { computeCost } from "@/lib/pricing";
 import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/600.css";
@@ -89,7 +91,7 @@ import {
   PRESETS,
   type Motion,
 } from "@/lib/guy/engines";
-import { generateImage, generateVideo } from "@/lib/guy/generate";
+import { generateImage, generateVideo, urlToBlob } from "@/lib/guy/generate";
 import { renderTimeline, download } from "@/lib/guy/export";
 import { isDraftMode, setDraftMode } from "@/lib/guy/generate";
 import { LipSync } from "@/components/guy/LipSync";
@@ -199,6 +201,7 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
   const [busy, setBusy] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
   const [genBusy, setGenBusy] = useState(false);
+  const [productionBoard, setProductionBoard] = useState<ProductionShot[]>([]);
   const [mode, setMode] = useState<"start" | "edit" | "canvas" | "layers" | "workflows" | "creative" | "perform">(initialMode);
   // Let the app shell show the tab bar + starred sidebar only on the cover screen.
   useEffect(() => {
@@ -799,39 +802,43 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
     return out.filter((f) => f.data);
   }
 
-  /** Brief to finished video: make each storyboard shot in order and line them up on V1. */
-  async function buildStoryboard(shots: { kind: "image" | "video"; prompt: string; dur: number }[]) {
+  /** Reviewed Seedream plates first, then explicitly approved Seedance clips. */
+  async function buildStoryboard(phase: "frames" | "motion") {
+    if (genBusy || !productionBoard.length) return;
     setGenBusy(true);
+    const next = [...productionBoard];
     try {
-      for (const [i, shot] of shots.entries()) {
-        setMsgs((m) => [...m, { role: "assistant", agent: "orchestrator", text: `Making shot ${i + 1} of ${shots.length} (${shot.kind})…` }]);
+      for (const [i, shot] of next.entries()) {
+        if (phase === "frames" ? !!shot.frame : !!shot.result) continue;
+        setMsgs((m) => [...m, { role: "assistant", agent: "orchestrator", text: `${phase === "frames" ? "Seedream frame" : "Seedance shot"} ${i + 1} of ${next.length}…` }]);
         try {
-          const url = shot.kind === "video"
-            ? await generateVideo(shot.prompt, vidEngine, motionPhrase(motion), { resolution, characterLock: true })
-            : await generateImage(shot.prompt, imgEngine, undefined, false, [], undefined, true);
-          const a: Asset = { id: uid(), name: `shot_${String(i + 1).padStart(2, "0")}.${shot.kind === "video" ? "mp4" : "png"}`, kind: shot.kind, url, dur: shot.dur, generated: true };
-          setAssets((x) => [...x, a]);
-          addToTimeline(a, "V1");
+          if (phase === "frames") {
+            const frame = await generateImage(shot.prompt, STORYBOARD_IMAGE_ENGINE, undefined, false, [], undefined, true);
+            next[i] = { kind: shot.kind, prompt: shot.prompt, dur: shot.dur, frame };
+          } else {
+            if (!shot.frame) throw new Error("Generate and review this storyboard frame first.");
+            const url = shot.kind === "video" ? await generateVideo(shot.prompt, STORYBOARD_VIDEO_ENGINE, motionPhrase(motion), { image: await urlToBlob(shot.frame), duration: `${shot.dur}s`, resolution, characterLock: true, automaticDepth: false }) : shot.frame;
+            next[i] = { kind: shot.kind, prompt: shot.prompt, dur: shot.dur, frame: shot.frame, result: url };
+            const a: Asset = { id: uid(), name: `shot_${String(i + 1).padStart(2, "0")}.${shot.kind === "video" ? "mp4" : "png"}`, kind: shot.kind, url, dur: shot.dur, generated: true };
+            setAssets((x) => [...x, a]); addToTimeline(a, "V1");
+          }
         } catch (e) {
-          setMsgs((m) => [...m, { role: "assistant", agent: "orchestrator", text: `Shot ${i + 1} failed — ${e instanceof Error ? e.message : "unknown error"}. Moving on.` }]);
+          next[i] = { ...shot, error: e instanceof Error ? e.message : "Generation unavailable" };
+          setProductionBoard([...next]);
+          break; // No silent paid retries or fallback after a provider failure.
         }
+        setProductionBoard([...next]);
       }
       setMediaView("generations");
-      setMsgs((m) => [...m, { role: "assistant", agent: "orchestrator", text: `Storyboard done — shots are lined up in order on the timeline.` }]);
+      const status = productionStatus(next);
+      setMsgs((m) => [...m, { role: "assistant", agent: "orchestrator", text: phase === "frames" ? `Storyboard frames: ${next.filter((shot) => shot.frame).length}/${next.length}. Review them before starting motion.` : `${status.completed}/${status.total} shots added to the timeline${status.failed ? "; production stopped on a failed shot" : ""}.` }]);
     } finally { setGenBusy(false); }
   }
   async function send(text: string, agentOverride?: string) {
     const t = text.trim();
     if (!t || busy) return;
     const intent = generationIntent(t);
-    if (intent && !genBusy) {
-      setBrief("");
-      setMsgs((m) => [...m, { role: "user", text: t }, { role: "assistant", agent: agentOverride ?? agentState, text: intent === "video" ? "Rendering video… starting" : "Generating image…" }]);
-      if (intent === "video") await generateClip(t);
-      else await generateBroll(t);
-      return;
-    }
-    const agent = agentOverride ?? agentState;
+    const agent = intent ? "orchestrator" : agentOverride ?? agentState;
     setBrief("");
     setMsgs((m) => [...m, { role: "user", text: t }]);
     setBusy(true);
@@ -884,7 +891,7 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
       if (!failed && done.actions?.length) applyActions(done.actions);
       setLast({ text: done.reply, steps: done.steps ?? [] });
       if (isOrchestrator) setCrew(failed ? [] : (done.crew ?? []));
-      if (!failed && done.storyboard?.length) void buildStoryboard(done.storyboard);
+      if (!failed && done.storyboard?.length) setProductionBoard(done.storyboard);
       if (!failed && voiceOn && "speechSynthesis" in window) {
         speak(done.reply);
       }
@@ -1029,6 +1036,11 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
       </header>
       {saveNotice && <div role="status" className="shrink-0 border-b border-border bg-card px-3 py-2 text-xs text-foreground">{saveNotice}</div>}
       <StudioModeDock mode={mode} onMode={setMode} />
+      {!!productionBoard.length && <section aria-label="Production storyboard" className="border-b border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-bold">Production storyboard · Seedream → Seedance</h2><p className="mt-1 text-xs text-muted-foreground">{productionBoard.length} shots · Frames first, approved motion second</p></div><Button variant="ghost" disabled={genBusy} onClick={() => setProductionBoard([])}>Dismiss</Button></div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{productionBoard.map((shot, i) => <article key={i} className="min-w-0 rounded-md border border-border p-3">{shot.frame && <img src={shot.frame} alt={`Storyboard frame ${i + 1}`} className="mb-2 aspect-video w-full rounded object-cover" />}<label className="text-xs">Shot {i + 1}<textarea aria-label={`Storyboard shot ${i + 1}`} disabled={genBusy || !!shot.frame} value={shot.prompt} onChange={(e) => setProductionBoard((board) => board.map((s, j) => j === i ? { ...s, prompt: e.target.value } : s))} className="mt-2 w-full resize-y rounded border border-input bg-background p-2" /></label>{shot.error && <p role="alert" className="mt-2 text-xs text-destructive">{shot.error}</p>}</article>)}</div>
+        <div className="mt-3 flex flex-wrap gap-2"><Button disabled={genBusy || productionBoard.every((shot) => shot.frame)} onClick={() => { const estimate = computeCost({ features: ["image"] }).total * productionBoard.filter((shot) => !shot.frame).length; if (window.confirm(`Generate Seedream storyboard frames? Estimated ${estimate} Aura. Provider charges apply; no fallback.`)) void buildStoryboard("frames"); }}>Generate storyboard frames</Button><Button variant="outline" disabled={genBusy || productionBoard.some((shot) => !shot.frame) || productionBoard.every((shot) => shot.result)} onClick={() => { const estimate = productionBoard.filter((shot) => !shot.result).reduce((sum, shot) => sum + (shot.kind === "video" ? computeCost({ features: ["video"], model: "seedance-2.5", durationSeconds: shot.dur }).total : 0), 0); if (window.confirm(`Approve these frames and start Seedance motion? Estimated ${estimate} Aura. Provider charges apply; no fallback.`)) void buildStoryboard("motion"); }}>Approve frames & generate clips</Button></div>
+      </section>}
       <div id="main" className="flex min-w-0 flex-1 flex-col">
       <div className="hidden h-10 items-center gap-2 border-b border-border px-4 text-xs lg:flex">
         <span className="font-semibold">{sessionName}</span>

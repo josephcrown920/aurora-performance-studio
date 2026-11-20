@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { resolveSiteMedia } from "@/lib/site-media";
+import type { DemoMediaAsset } from "@/lib/demo-assets";
 
 export type SiteImageKey =
   | "hero_1" | "hero_2" | "hero_3" | "hero_4" | "hero_5" | "hero_6"
@@ -37,32 +39,43 @@ function buildDefaults(): Record<SiteImageKey, string> {
   ) as Record<SiteImageKey, string>;
 }
 
-const SiteImagesContext = createContext<Record<SiteImageKey, string>>(buildDefaults());
+const SiteImagesContext = createContext<Record<string, string>>(buildDefaults());
 
 export function useSiteImage(key: SiteImageKey): string {
   const ctx = useContext(SiteImagesContext);
   return ctx[key] ?? SITE_IMAGE_DEFAULTS[key].url;
 }
 
+export function useFeatureMedia(feature: string, fallback: DemoMediaAsset): DemoMediaAsset {
+  const images = useContext(SiteImagesContext);
+  return resolveSiteMedia(fallback, images[`feature-box-${feature}`]);
+}
+
 export const SITE_IMAGES_REFRESH_EVENT = "site-images:refresh";
 
 export function SiteImagesProvider({ children }: { children: ReactNode }) {
-  const [images, setImages] = useState<Record<SiteImageKey, string>>(buildDefaults);
+  const [images, setImages] = useState<Record<string, string>>(buildDefaults);
 
   useEffect(() => {
-    fetch("/api/public/site-images")
+    let active = true;
+    const refresh = () => fetch("/api/public/site-images", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((rows: Array<{ key: string; url: string }> | null) => {
-        if (!rows?.length) return;
+      .then((rows: Array<{ key: string; url: string; default_url?: string }> | null) => {
+        if (!active || !rows?.length) return;
         setImages((prev) => {
-          const next = { ...prev };
+          const next: Record<string, string> = buildDefaults();
           for (const row of rows) {
-            if (row.key in next) (next as Record<string, string>)[row.key] = row.url;
+            if (!row.key.startsWith("feature-box-") || row.url !== row.default_url) next[row.key] = row.url;
           }
           return next;
         });
       })
       .catch(() => {});
+    void refresh();
+    window.addEventListener(SITE_IMAGES_REFRESH_EVENT, refresh);
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(SITE_IMAGES_REFRESH_EVENT) : null;
+    if (channel) channel.onmessage = () => { void refresh(); };
+    return () => { active = false; window.removeEventListener(SITE_IMAGES_REFRESH_EVENT, refresh); channel?.close(); };
   }, []);
 
   return <SiteImagesContext.Provider value={images}>{children}</SiteImagesContext.Provider>;

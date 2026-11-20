@@ -11,10 +11,12 @@ export const Route = createFileRoute("/ads")({
   head: () => ({
     meta: [
       { title: "Ads Studio — Aurora" },
-      { name: "description", content: "Turn finished Aurora images and videos into Meta and TikTok-ready creative packs without generating a new asset." },
+      { name: "description", content: "Plan campaign objectives, audiences, budgets and creative for Meta, Instagram, WhatsApp, TikTok and Google advertising." },
       { property: "og:title", content: "Ads Studio — Aurora" },
-      { property: "og:description", content: "Build visual placements, copy sheets, and TikTok Spark Ads handoff packs from your finished work." },
+      { property: "og:description", content: "Build and review multi-platform advertising plans and export them to your Ads Manager." },
       { property: "og:url", content: `${CANONICAL_ORIGIN}/ads` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "canonical", href: `${CANONICAL_ORIGIN}/ads` }],
   }),

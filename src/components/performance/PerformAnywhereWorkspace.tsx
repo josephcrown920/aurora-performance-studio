@@ -12,6 +12,7 @@ import motionStill from "@/assets/genjutsu/motion.jpg.asset.json";
 import frameStill from "@/assets/genjutsu/frame.jpg.asset.json";
 import { GenjutsuCreateCard } from "@/components/performance/GenjutsuCreateCard";
 import { FeatureTopBox } from "@/components/visual/FeatureTopBox";
+import type { GenjutsuSource } from "@/lib/genjutsu-source";
 
 type AddAsset = (url: string, kind: "image" | "video", name: string, place?: boolean) => void;
 
@@ -21,6 +22,7 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavio
 export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = false, hideWorlds = false, onAsset }: { grwm: boolean; onExperienceChange: (grwm: boolean) => void; embedded?: boolean; hideWorlds?: boolean; onAsset?: AddAsset }) {
   const { user } = useAuth();
   const [tab, setTab] = useState(0);
+  const [source, setSource] = useState<GenjutsuSource | null>(null);
   const gallery = [
     { key: "perform", eyebrow: "Perform Anywhere", title: "One performance. Any world.", media: <video src={heroClip.url} poster={heroStill.url} muted loop autoPlay playsInline aria-label="Genjutsu performance example" /> },
     { key: "source", eyebrow: "01 / Source video", title: "Capture the motion", media: <img src={motionStill.url} alt="Phone performance used as the motion source" loading="lazy" /> },
@@ -56,7 +58,7 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
         </div>
       </section>
 
-      <GenjutsuCreateCard onContinue={() => go("pa-scene")} />
+      {user && <GenjutsuCreateCard onContinue={(files) => { setSource(files); go("pa-scene"); }} />}
 
       <div className="genjutsu-tabs" role="tablist" aria-label="Genjutsu showcase">
         {TABS.map((label, i) => <Button key={label} role="tab" aria-selected={tab === i} size="sm" variant={tab === i ? "secondary" : "ghost"} onClick={() => setTab(i)}>{label}</Button>)}
@@ -79,7 +81,7 @@ export function PerformAnywhereWorkspace({ grwm, onExperienceChange, embedded = 
 
       <section id="pa-scene" aria-label="Build your scene" className="genjutsu-band scroll-mt-20">
         <div className="mt-6">
-          {user ? <PerformanceVariantWorkflow kind="build_scene" mode="anywhere" compact /> : <>
+          {user ? <PerformanceVariantWorkflow kind="build_scene" mode="anywhere" compact sourceFiles={source} experience={grwm ? "grwm" : "performance"} /> : <>
             <PerformanceSourceStrip references={{}} phoneVideoUrl={null} />
             <div className="genjutsu-actions"><Button asChild><Link to="/auth" search={{ next: "/perform-anywhere" }}>Sign in to start your scene<ArrowUpRight size={14} /></Link></Button><Button asChild variant="outline"><Link to="/scene-builder">Scene Builder</Link></Button></div>
           </>}

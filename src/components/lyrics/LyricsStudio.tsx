@@ -4,6 +4,7 @@ import { Download, Loader2, Mic2, Plus, Upload, Video } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { transcribeSong } from "@/lib/lyrics.functions";
+import { normalizeLyrics, lyricsLrc, recorderFormat, MAX_SONG_BYTES } from "@/lib/lyrics-timing";
 
 type Line = { start: number; end: number; text: string };
 const STYLES = ["Karaoke", "Neon", "Big display", "Minimal"] as const;
@@ -51,9 +52,15 @@ export function LyricsStudio() {
   const [ratio, setRatio] = useState<"9:16" | "16:9">("9:16");
   const [recording, setRecording] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
+  const [extension, setExtension] = useState("webm");
+  const recorder = useRef<MediaRecorder | null>(null);
+  const audioGraph = useRef<{ context: AudioContext; source: MediaElementAudioSourceNode; destination: MediaStreamAudioDestinationNode } | null>(null);
+  const ownedUrls = useRef<string[]>([]);
+  const exportStream = useRef<MediaStream | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [w, h] = ratio === "9:16" ? [720, 1280] : [1280, 720];
+  useEffect(() => () => { if (recorder.current?.state === "recording") recorder.current.stop(); exportStream.current?.getTracks().forEach((track) => track.stop()); void audioGraph.current?.context.close(); ownedUrls.current.forEach(URL.revokeObjectURL); }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -61,11 +68,11 @@ export function LyricsStudio() {
     raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
   }, [lines, style, ratio]);
 
-  const onSong = (f: File) => { if (url) URL.revokeObjectURL(url); setSong(f); setUrl(URL.createObjectURL(f)); setVideoUrl(""); };
+  const onSong = (f: File) => { if (recording) return; if (f.size > MAX_SONG_BYTES) { toast.error("Choose a song under 15 MB."); return; } if (url) URL.revokeObjectURL(url); const next = URL.createObjectURL(f); ownedUrls.current.push(next); setSong(f); setUrl(next); setVideoUrl(""); setLines([]); };
 
   const getLyrics = async () => {
     if (!song) return;
-    if (song.size > 20 * 1024 * 1024) { toast.error("Song must be under 20 MB"); return; }
+    if (song.size > MAX_SONG_BYTES) { toast.error("Song must be under 15 MB"); return; }
     setBusy(true);
     try {
       const res = await transcribe({ data: { audioBase64: toBase64(await song.arrayBuffer()) } });
@@ -75,20 +82,26 @@ export function LyricsStudio() {
   };
 
   const makeVideo = async () => {
-    const a = audio.current, c = canvas.current; if (!a || !c || !lines.length) return;
-    const ac = new AudioContext(); const src = ac.createMediaElementSource(a); const dest = ac.createMediaStreamDestination();
-    src.connect(dest); src.connect(ac.destination);
-    const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const type = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
-    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6_000_000 }); const parts: Blob[] = [];
-    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
-    rec.onstop = () => { setVideoUrl(URL.createObjectURL(new Blob(parts, { type }))); setRecording(false); void ac.close(); };
-    a.currentTime = 0; a.onended = () => rec.state === "recording" && rec.stop();
-    setRecording(true); rec.start(); await a.play();
+    const a = audio.current, c = canvas.current; if (!a || !c || !lines.length || recording) return;
+    try {
+      if (typeof MediaRecorder === "undefined" || !c.captureStream) throw new Error("Video export is unavailable in this browser.");
+      setLines(normalizeLyrics(lines));
+      if (!audioGraph.current) { const context = new AudioContext(); const source = context.createMediaElementSource(a); const destination = context.createMediaStreamDestination(); source.connect(destination); source.connect(context.destination); audioGraph.current = { context, source, destination }; }
+      const graph = audioGraph.current; await graph.context.resume();
+      const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...graph.destination.stream.getAudioTracks()]); exportStream.current = stream;
+      const format = recorderFormat((mime) => MediaRecorder.isTypeSupported(mime)); setExtension(format.extension);
+      const rec = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: 6_000_000 }); recorder.current = rec; const parts: Blob[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+      rec.onstop = () => { const next = URL.createObjectURL(new Blob(parts, { type: format.mime })); ownedUrls.current.push(next); setVideoUrl(next); setRecording(false); stream.getVideoTracks().forEach((track) => track.stop()); a.onended = null; a.onerror = null; a.pause(); };
+      const stop = () => { if (rec.state !== "inactive") rec.stop(); };
+      rec.onerror = () => { stop(); toast.error("Video export stopped. Please try again."); };
+      a.currentTime = 0; a.onended = stop; a.onerror = () => { stop(); toast.error("The song could not play."); };
+      setRecording(true); rec.start(); await a.play();
+    } catch (error) { if (recorder.current?.state === "recording") recorder.current.stop(); setRecording(false); toast.error(error instanceof Error ? error.message : "Video export failed"); }
   };
 
   const download = (u: string, n: string) => { const l = document.createElement("a"); l.href = u; l.download = n; l.click(); };
-  const lrc = () => lines.map((l) => `[${String(Math.floor(l.start / 60)).padStart(2, "0")}:${(l.start % 60).toFixed(2).padStart(5, "0")}]${l.text}`).join("\n");
+  const lrc = () => lyricsLrc(lines);
 
   return (
     <section className="mx-auto grid max-w-6xl gap-6 px-4 pb-8 pt-20 lg:grid-cols-[1fr_380px]">
@@ -96,8 +109,8 @@ export function LyricsStudio() {
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">Lyrics Studio</p>
         <h1 className="text-4xl font-black uppercase tracking-tight sm:text-6xl">Drop a song. Get the lyrics.</h1>
         <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border p-5 hover:border-primary">
-          <Upload className="size-6 text-primary" /><span className="font-semibold">{song ? song.name : "Upload MP3 / WAV / M4A (under 20 MB)"}</span>
-          <input type="file" accept="audio/*" className="hidden" onChange={(e) => e.target.files?.[0] && onSong(e.target.files[0])} />
+          <Upload className="size-6 text-primary" /><span className="font-semibold">{song ? song.name : "Upload MP3 / WAV / M4A (under 15 MB)"}</span>
+          <input aria-label="Upload song" type="file" accept="audio/*" disabled={recording} className="hidden" onChange={(e) => e.target.files?.[0] && onSong(e.target.files[0])} />
         </label>
         {url && <audio ref={audio} src={url} controls className="w-full" />}
         <div className="flex flex-wrap gap-2">
@@ -108,18 +121,20 @@ export function LyricsStudio() {
         <div className="max-h-[420px] space-y-2 overflow-auto rounded-2xl border border-border bg-card p-3">
           {!lines.length && <p className="text-sm text-muted-foreground">Lyrics appear here with timings. You can also type them yourself.</p>}
           {lines.map((l, i) => <div key={i} className="flex gap-2">
-            <input type="number" step="0.1" value={l.start} aria-label="Start seconds" onChange={(e) => setLines(lines.map((x, j) => j === i ? { ...x, start: +e.target.value } : x))} className="w-20 rounded border border-border bg-background px-2 text-sm" />
-            <input value={l.text} aria-label="Lyric line" onChange={(e) => setLines(lines.map((x, j) => j === i ? { ...x, text: e.target.value } : x))} className="flex-1 rounded border border-border bg-background px-2 py-1 text-sm" />
+            <input type="number" min="0" step="0.1" value={l.start} aria-label="Start seconds" disabled={recording} onChange={(e) => setLines(lines.map((x, j) => j === i ? { ...x, start: Math.max(0, +e.target.value) } : x))} className="w-16 rounded border border-border bg-background px-2 text-sm" />
+            <input type="number" min={l.start + 0.1} step="0.1" value={l.end} aria-label="End seconds" disabled={recording} onChange={(e) => setLines(lines.map((x, j) => j === i ? { ...x, end: Math.max(x.start + 0.1, +e.target.value) } : x))} className="w-16 rounded border border-border bg-background px-2 text-sm" />
+            <input value={l.text} aria-label="Lyric line" disabled={recording} onChange={(e) => setLines(lines.map((x, j) => j === i ? { ...x, text: e.target.value } : x))} className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm" />
           </div>)}
           <Button size="sm" variant="ghost" onClick={() => { const last = lines.at(-1); const s = last ? last.end : 0; setLines([...lines, { start: s, end: s + 3, text: "New line" }]); }}><Plus className="size-4" /> Add line</Button>
         </div>
       </div>
       <aside className="space-y-3">
         <canvas ref={canvas} width={w} height={h} className="w-full rounded-2xl border border-border" />
-        <div className="flex flex-wrap gap-2">{STYLES.map((s) => <button key={s} type="button" onClick={() => setStyle(s)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${style === s ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{s}</button>)}</div>
-        <div className="flex gap-2">{(["9:16", "16:9"] as const).map((r) => <button key={r} type="button" onClick={() => setRatio(r)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${ratio === r ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{r === "9:16" ? "9:16 TikTok/Reels" : "16:9 YouTube"}</button>)}</div>
-        <Button className="w-full" disabled={!lines.length || recording} onClick={makeVideo}>{recording ? <><Loader2 className="size-4 animate-spin" /> Recording full song…</> : <><Video className="size-4" /> Make lyric video</>}</Button>
-        {videoUrl && <><video src={videoUrl} controls className="w-full rounded-xl" /><Button variant="outline" className="w-full" onClick={() => download(videoUrl, "lyric-video")}><Download className="size-4" /> Download video</Button></>}
+        <div className="flex flex-wrap gap-2">{STYLES.map((s) => <Button key={s} size="sm" variant={style === s ? "default" : "outline"} disabled={recording} onClick={() => setStyle(s)}>{s}</Button>)}</div>
+        <div className="flex flex-wrap gap-2">{(["9:16", "16:9"] as const).map((r) => <Button key={r} size="sm" variant={ratio === r ? "default" : "outline"} disabled={recording} onClick={() => setRatio(r)}>{r === "9:16" ? "9:16 TikTok/Reels" : "16:9 YouTube"}</Button>)}</div>
+        <Button className="w-full" disabled={!song || !lines.length || recording} onClick={makeVideo}>{recording ? <><Loader2 className="size-4 animate-spin" /> Recording full song…</> : <><Video className="size-4" /> Make lyric video</>}</Button>
+        {recording && <Button variant="outline" className="w-full" onClick={() => { if (recorder.current?.state === "recording") recorder.current.stop(); }}>Stop export</Button>}
+        {videoUrl && <><video src={videoUrl} controls className="w-full rounded-xl" /><Button variant="outline" className="w-full" onClick={() => download(videoUrl, `lyric-video.${extension}`)}><Download className="size-4" /> Download video</Button></>}
         <p className="text-xs text-muted-foreground">The video renders on your device in real time, so it takes as long as the song.</p>
       </aside>
     </section>

@@ -28,6 +28,10 @@
 
 - /layers opens GuyStudio in Layers mode with the same LayerStudio and asset callback as Studio; this preserves the original Remix appearance and one editor session rather than embedding or substituting another app.
 - Luxury Interior's three-reference presentation lives in PerformanceVariantWorkflow and Layers' visual entry lives in LayerStudio; keeping both inside their existing feature boundaries preserves account drafts and editor handoffs.
+- Feature covers resolve Admin overrides through SiteImagesProvider, including cross-tab refresh and reset; this keeps one live photo/video control path.
+- Agent production requires reviewed storyboard frames before motion and stops on provider failure; separate approval phases prevent silent paid batches and false completion claims.
+- External mastering job IDs are owner-scoped in external_master_jobs; signed-in status requests cannot inspect another customer's track.
+- Select Nitro's target from the deployment environment, preserving Lovable's Worker build and Vercel's server adapter instead of serving SSR output as static files.
 
 - Identity contract: src/lib/identity/contract.ts is the single identity rule set; /api/guy/image and video face swap enforce it server-side so UI cannot bypass it.
 - Preserve PureMix's upstream Python engine under artifacts/puremix-original; it requires a separate Python-capable worker for hosted mastering, never a subprocess inside a web server function.

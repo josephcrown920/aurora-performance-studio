@@ -21,6 +21,8 @@ export const Route = createFileRoute("/soul/")({
         content: "Train a face once, then generate identity-locked images and video of that character.",
       },
       { property: "og:url", content: `${CANONICAL_ORIGIN}/soul` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       featureVisibilityRobotsMeta(loaderData),
     ],
     links: [{ rel: "canonical", href: `${CANONICAL_ORIGIN}/soul` }],

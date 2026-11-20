@@ -153,7 +153,7 @@ export default defineConfig({
   // (never during `vite dev`), so this leaves the dev path untouched. Outside a
   // Lovable build (isSandbox=false here) this preset is honored instead of the
   // Cloudflare Workers default.
-  nitro: { preset: "node-server" },
+  nitro: { preset: process.env["VERCEL"] === "1" ? "vercel" : process.env["REPL_ID"] ? "node-server" : "cloudflare-module" },
   // Replit preview is served through a proxied iframe on a different host,
   // so allow all hosts in dev. Bind explicitly to IPv4 (sandbox has no IPv6).
   vite: {

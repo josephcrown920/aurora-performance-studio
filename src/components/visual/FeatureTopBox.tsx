@@ -7,6 +7,7 @@ import joshPortrait from "@/assets/nba-josh/portrait.jpg.asset.json";
 import soulRef from "@/assets/nba-josh/character-reference.jpeg.asset.json";
 import { TikTokFeed } from "@/components/visual/TikTokFeed";
 import grwmMirror from "@/assets/genjutsu/grwm-mirror.webp.asset.json";
+import { useFeatureMedia } from "@/components/landing/SiteImagesProvider";
 
 /** Copy for the Lip Sync-style box shown at the top of each flagship feature. */
 export type FeatureTopBoxId =
@@ -94,12 +95,13 @@ export const FEATURE_TOP_BOXES: Record<FeatureTopBoxId, Entry> = {
  */
 export function FeatureTopBox({ feature, className }: { feature: FeatureTopBoxId; className?: string }) {
   const entry = FEATURE_TOP_BOXES[feature];
+  const media = useFeatureMedia(feature, entry.media);
   const banner = (
     <PageHeroBanner
       kicker={entry.kicker}
       headline={entry.headline}
       sub={entry.sub}
-      media={entry.media}
+      media={media}
       className={cn("feature-top-box relative z-10 mx-4 mt-6 rounded-3xl border border-border sm:mx-6", className)}
     />
   );

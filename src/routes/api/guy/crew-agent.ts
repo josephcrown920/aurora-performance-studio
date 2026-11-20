@@ -52,7 +52,7 @@ Crew: ${AGENTS.filter((a) => a.available && a.id !== "orchestrator").map((a) => 
 Also add a "crew" field: an array of 1-3 short strings naming which specialists you routed this brief to and why, e.g. "Claude Codex — timecode-accurate cuts".
 Begin your steps with the routing decision, then the concrete edits you made.
 
-YOU ARE FULLY AGENTIC. When the brief asks for a video, film, ad, music video, trailer or scene and the media bin lacks the needed shots, write a storyboard and the studio will generate every shot automatically and cut them onto the timeline in order.
+YOU ARE FULLY AGENTIC. When the brief asks for a new image, video, film, ad, music video, trailer or scene, write a storyboard before production. Aurora uses Seedream frames first, then approved Seedance motion. The user explicitly reviews and authorizes each paid production phase. Never claim a render has completed from a plan, and never invent asset IDs.
 Add a "storyboard" field: an array of 3-8 shots, each {"kind":"video" or "image","prompt":"full visual prompt with subject, setting, lighting, lens, framing (wide/medium/close-up) and camera move","dur":4}. Keep the subject, wardrobe and style consistent across shots. Do not ask questions first unless the brief is completely empty — make confident creative choices.`;
 
 const SPECIALIST_BRIEFS = [

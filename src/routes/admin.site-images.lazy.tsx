@@ -60,6 +60,7 @@ function ImagesGrid() {
 
   function dispatchRefresh() {
     window.dispatchEvent(new CustomEvent(SITE_IMAGES_REFRESH_EVENT));
+    if (typeof BroadcastChannel !== "undefined") { const channel = new BroadcastChannel(SITE_IMAGES_REFRESH_EVENT); channel.postMessage("refresh"); channel.close(); }
     setPreviewVersion((v) => v + 1);
   }
 
@@ -117,7 +118,7 @@ function ImagesGrid() {
       });
       const json = (await res.json()) as { error?: string; url?: string };
       if (!res.ok) throw new Error(json.error ?? "Upload failed");
-      toast.success("Image updated — live immediately");
+      toast.success("Media updated — live immediately");
       qc.invalidateQueries({ queryKey: ["admin-site-images-page"] });
       qc.invalidateQueries({ queryKey: ["admin-site-images"] });
       dispatchRefresh();

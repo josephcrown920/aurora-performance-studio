@@ -27,8 +27,9 @@ import { RecordingReferenceGuide, WorkflowVisualGuide } from "@/components/perfo
 import joshPortrait from "@/assets/nba-josh/portrait.jpg.asset.json";
 import { SoulPicker } from "@/components/soul/SoulPicker";
 import { EnvironmentPickerDialog } from "@/components/performance/EnvironmentPicker";
-import { PERFORM_ENVIRONMENTS, LUXURY_INTERIORS, absoluteUrl } from "@/lib/environment-presets";
+import { PERFORM_ENVIRONMENTS, GRWM_ENVIRONMENTS, LUXURY_INTERIORS, absoluteUrl } from "@/lib/environment-presets";
 import { GenjutsuFinishing } from "@/components/performance/GenjutsuFinishing";
+import type { GenjutsuSource } from "@/lib/genjutsu-source";
 
 function initial(kind: PerformanceVariantKind, mode: "colors" | "anywhere"): PerformanceVariantPayload {
   const references = Object.fromEntries(PERFORMANCE_VARIANT_CATALOG[kind].references.map((item) => [item.id, null]));
@@ -42,9 +43,10 @@ function initial(kind: PerformanceVariantKind, mode: "colors" | "anywhere"): Per
   };
 }
 
-export function PerformanceVariantWorkflow({ kind, mode, compact = false, studioLocation }: { kind: PerformanceVariantKind; mode: "colors" | "anywhere"; compact?: boolean; studioLocation?: string }) {
+export function PerformanceVariantWorkflow({ kind, mode, compact = false, studioLocation, sourceFiles, experience = "performance" }: { kind: PerformanceVariantKind; mode: "colors" | "anywhere"; compact?: boolean; studioLocation?: string; sourceFiles?: GenjutsuSource | null; experience?: "performance" | "grwm" }) {
   const { user } = useAuth();
   const catalog = PERFORMANCE_VARIANT_CATALOG[kind];
+  const environments = experience === "grwm" ? GRWM_ENVIRONMENTS : PERFORM_ENVIRONMENTS;
   const [draft, setDraft] = useState(() => initial(kind, mode));
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState(false);
@@ -57,6 +59,23 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
   const [localTake, setLocalTake] = useState<string | null>(null);
   const [depthBusy, setDepthBusy] = useState(false);
   const [referenceBusy, setReferenceBusy] = useState(false);
+  const consumedSource = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready || !user || !sourceFiles || consumedSource.current === sourceFiles.id) return;
+    consumedSource.current = sourceFiles.id;
+    setReferenceBusy(true);
+    void (async () => {
+      try {
+        const identity = sourceFiles.references.find((item) => item.kind === "character");
+        const outfit = sourceFiles.references.find((item) => item.kind === "clothing");
+        if (identity) await upload(identity.file, "identity", "image");
+        if (outfit) await upload(outfit.file, "outfit", "image");
+        await uploadTake(sourceFiles.motion);
+        toast.success("Your performance and references are in the scene builder.");
+      } catch (error) { toast.error(error instanceof Error ? error.message : "Could not import performance references"); }
+      finally { setReferenceBusy(false); }
+    })();
+  }, [ready, user?.id, sourceFiles]);
   useEffect(() => () => { if (localTake) URL.revokeObjectURL(localTake); }, [localTake]);
   // Default Genjutsu scene: the graffiti wall, until the creator picks or uploads another.
   useEffect(() => {
@@ -64,7 +83,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
     // otherwise the async preset copy overwrites the creator's saved scene.
     if (mode !== "anywhere" || !user || !ready || draft.references.location || envId !== null) return;
     if (!catalog.references.some((r) => r.id === "location")) return;
-    const graffiti = PERFORM_ENVIRONMENTS.find((p) => p.id === "graffiti-color");
+    const graffiti = experience === "grwm" ? GRWM_ENVIRONMENTS[0] : PERFORM_ENVIRONMENTS.find((p) => p.id === "graffiti-color");
     if (!graffiti) return;
     setEnvId(graffiti.id);
     setDraft((d) => "location" in d.settings && !d.references.location ? { ...d, settings: { ...d.settings, location: graffiti.prompt } } : d);
@@ -287,7 +306,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
     const takeUrl = localTake ?? draft.phoneVideoUrl;
     const hasPose = catalog.references.some((r) => r.id === "composition");
     return (
-      <GenjutsuSheet subtitle={kind === "luxury_interior" ? "Luxury interior · Genjutsu" : "Motion transfer · Genjutsu"} footer={<>
+      <GenjutsuSheet subtitle={experience === "grwm" ? "Get Ready With Me · Genjutsu" : kind === "luxury_interior" ? "Luxury interior · Genjutsu" : "Motion transfer · Genjutsu"} footer={<>
         <span>Drafts save automatically to your account. Each render shows its Aura price before it starts.</span>
         {finalUrl && <Button asChild variant="outline"><a href={finalUrl} download><Download className="size-4" />Download final render</a></Button>}
       </>}>
@@ -313,7 +332,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
             <p className="mb-2 text-xs font-semibold">{kind === "build_scene" ? "Extra angles (3–5)" : "Alternate interiors"}</p>
             <div className="flex flex-wrap gap-2">{(kind === "build_scene" ? REANGLE_PRESETS : LUXURY_INTERIOR_PRESETS).map((preset) => <Button key={preset.id} type="button" size="sm" variant={draft.selectedAngles.includes(preset.id) ? "default" : "outline"} onClick={() => setDraft((d) => ({ ...d, selectedAngles: d.selectedAngles.includes(preset.id) ? d.selectedAngles.filter((id) => id !== preset.id) : (kind !== "build_scene" || d.selectedAngles.length < 5) ? [...d.selectedAngles, preset.id] : d.selectedAngles }))}>{preset.label}</Button>)}</div>
           </div>
-          <Button disabled={!requiredReady || plateMutation.isPending} onClick={() => plateMutation.mutate(undefined)}>{plateMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}Build scene</Button>
+          <Button disabled={!requiredReady || plateMutation.isPending || referenceBusy} onClick={() => plateMutation.mutate(undefined)}>{plateMutation.isPending || referenceBusy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}{referenceBusy ? "Saving your references…" : "Build scene"}</Button>
           {!requiredReady && <p className="text-xs text-muted-foreground">Add every reference to build the scene.</p>}
           {draft.base && <PlateCard label="Base scene" plate={draft.base} motion={draft.motions.find((item) => item.presetId === "base")} generations={generations.data?.items ?? []} busy={motionMutation.isPending} onApprove={() => setDraft((d) => ({ ...d, base: d.base && { ...d.base, approved: true } }))} onAnimate={() => motionMutation.mutate("base")} />}
           {draft.base?.approved && draft.selectedAngles.map((id) => {
@@ -336,8 +355,9 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
           <GenjutsuModelNotes motion="Genjutsu · Kling 2.6 Motion Control via Kie" scene="Nano Banana via Kie" />
         </GenjutsuStep>
 
+        <GenjutsuFinishing videoUrl={finalUrl} audioUrl={draft.audioUrl} onAudio={(file) => upload(file, "promotional-song", "audio")} />
         <EnvironmentPickerDialog open={pickerSlot !== null} onOpenChange={(v) => { if (!v) setPickerSlot(null); }}
-          presets={pickerSlot === "interior" ? LUXURY_INTERIORS : PERFORM_ENVIRONMENTS}
+          presets={pickerSlot === "interior" ? LUXURY_INTERIORS : environments}
           selectedId={pickerSlot === "interior" ? pickedIds.interior ?? null : envId}
           onUpload={() => { const slot = pickerSlot; setPickerSlot(null); if (!slot) return; fileRefs.current[slot]?.click(); if (slot === "location") setEnvId(null); else setPickedIds((m) => ({ ...m, [slot]: null })); }}
           onPick={(preset) => { const slot = pickerSlot; setPickerSlot(null); if (!slot) return; if (slot === "location") setEnvId(preset.id); else setPickedIds((m) => ({ ...m, [slot]: preset.id })); setDraft((d) => ({ ...d, settings: slot in d.settings ? { ...d.settings, [slot]: preset.prompt } : d.settings })); void usePresetImage(slot, preset.image).then(() => setAutoBuild(true)).catch((error) => toast.error(error instanceof Error ? error.message : "Could not use that scene")); }} />

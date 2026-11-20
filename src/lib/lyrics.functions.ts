@@ -1,11 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { MAX_SONG_BASE64 } from "@/lib/lyrics-timing";
 
 /** Transcribe an uploaded song into timed lyric lines (signed-in users). */
 export const transcribeSong = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ audioBase64: z.string().min(10).max(28_000_000) }).parse)
+  .inputValidator(z.object({ audioBase64: z.string().min(10).max(MAX_SONG_BASE64).regex(/^[A-Za-z0-9+/]*={0,2}$/) }).parse)
   .handler(async ({ data }) => {
     const { hfSpeechToText } = await import("@/lib/hf.server");
     const bin = Uint8Array.from(atob(data.audioBase64), (c) => c.charCodeAt(0));

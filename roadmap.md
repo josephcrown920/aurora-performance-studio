@@ -155,6 +155,14 @@
 - [ ] Publish only after critical checks pass; confirm Android bundle availability.
 
 ## Final session — 2026-11-18
+## Consolidated finish — 2026-11-20
+- [x] Connect Admin media override code to feature covers, including Luxury Interior; real Admin upload-to-cover check remains open.
+- [x] Repair Perform Anywhere upload handoff; signed-in source display checked, paid output/finishing remains unverified.
+- [ ] Finish authenticated Layers/Canvas/Admin and mobile session checks; captures reached loading or signed-out states, not full verified workflows.
+- [x] Enforce storyboard-first production with separate model/price approvals; paid production remains unverified.
+- [x] Audit deployment configuration, dependencies and media; no known dependency findings, hosted target builds unverified, no safely unused media found.
+- [x] Record current completion checklist and screenshot review in docs/FINISH-STATUS-2026-11-20.md.
+
 - [ ] Add the Lip Sync-style hero box (kicker, gradient headline, subhead over artwork) to the top of every flagship feature page.
 - [ ] Redesign Video Agent as a HeyGen-style Creative Studio (card carousel, Video/Image switch, prompt box with character chips, model picker sheets).
 - [ ] Fix vulnerable dependencies reported by the security scan.
@@ -165,4 +173,4 @@
 - [ ] Billing page crash + Paystack checkout check
 - [x] Link the live Paystack connector and verify its app credentials with a read-only bank lookup; no charge made.
 - [ ] Verify customer Paystack checkout and Aura fulfilment end-to-end; credential success alone is not payment proof.
-- [ ] Add a built-in payment option alongside Paystack, preserving existing geo pricing; blocked on the seller's legal/home country and provider approval.
+- [ ] Enable requested crypto checkout alongside Paystack; blocked on NOWPayments merchant credentials and callback verification. Stripe remains excluded.

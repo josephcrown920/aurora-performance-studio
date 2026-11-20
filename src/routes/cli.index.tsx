@@ -17,6 +17,8 @@ export const Route = createFileRoute("/cli/")({
           "Render images, video and lip-sync from your terminal. Script it, pipe it, automate it.",
       },
       { property: "og:url", content: `${CANONICAL_ORIGIN}/cli` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "canonical", href: `${CANONICAL_ORIGIN}/cli` }],
   }),

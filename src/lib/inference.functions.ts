@@ -8,6 +8,8 @@ import { z } from "zod";
 import { runInference, providerStatus } from "./inference";
 import { normaliseInferenceInput } from "./inference/protocols";
 import type { ProviderId } from "./inference/types";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertOwnStudioUpload } from "@/lib/url-guard";
 
 // Accept the legacy {mediaUrl, mode} shape at the boundary; normalise before
 // passing to the inference layer so internal code stays clean.
@@ -19,8 +21,11 @@ const RunInput = z.object({
 });
 
 export const runLipSync = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => RunInput.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    assertOwnStudioUpload(data.mediaUrl, context.userId);
+    assertOwnStudioUpload(data.audioUrl, context.userId);
     try {
       const result = await runInference(
         data.provider as ProviderId,
@@ -38,6 +43,6 @@ export const runLipSync = createServerFn({ method: "POST" })
     }
   });
 
-export const getProviderStatus = createServerFn({ method: "GET" }).handler(async () => {
+export const getProviderStatus = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async () => {
   return providerStatus();
 });

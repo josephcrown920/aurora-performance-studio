@@ -1,28 +1,33 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Film, Shirt, User, X, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-type Pick = { url: string; name: string };
+import { validMotionDuration, type GenjutsuSource } from "@/lib/genjutsu-source";
+type Pick = { url: string; name: string; file: File };
 
 /** Higgsfield-style "Create a video" entry: motion reference + character/clothing refs. */
-export function GenjutsuCreateCard({ onContinue }: { onContinue: () => void }) {
+export function GenjutsuCreateCard({ onContinue }: { onContinue: (source: GenjutsuSource) => void }) {
   const [motion, setMotion] = useState<Pick | null>(null);
   const [motionErr, setMotionErr] = useState<string | null>(null);
   const [refs, setRefs] = useState<Array<Pick & { kind: "character" | "clothing" }>>([]);
+  const urls = useRef<string[]>([]);
+  useEffect(() => () => urls.current.forEach(URL.revokeObjectURL), []);
 
   const onMotion = (f: File) => {
     const url = URL.createObjectURL(f);
+    urls.current.push(url);
     const v = document.createElement("video");
     v.preload = "metadata";
     v.onloadedmetadata = () => {
-      if (v.duration < 4 || v.duration > 30) { setMotionErr("Motion reference must be 4–30 seconds."); setMotion(null); return; }
-      setMotionErr(null); setMotion({ url, name: f.name });
+      if (!validMotionDuration(v.duration)) { setMotionErr("Motion reference must be 4–30 seconds."); setMotion(null); return; }
+      setMotionErr(null); setMotion({ url, name: f.name, file: f });
     };
     v.src = url;
+    v.onerror = () => { setMotionErr("Choose a playable performance video."); setMotion(null); };
   };
   const addRef = (kind: "character" | "clothing", files: FileList | null) => {
     if (!files) return;
-    setRefs((r) => [...r, ...Array.from(files).map((f) => ({ url: URL.createObjectURL(f), name: f.name, kind }))].slice(0, 6));
+    setRefs((r) => [...r, ...Array.from(files).filter((f) => f.type.startsWith("image/")).map((f) => { const url = URL.createObjectURL(f); urls.current.push(url); return { url, name: f.name, file: f, kind }; })].slice(0, 6));
   };
 
   return (
@@ -45,10 +50,10 @@ export function GenjutsuCreateCard({ onContinue }: { onContinue: () => void }) {
           <div key={r.url} className="relative size-20 overflow-hidden rounded-lg border border-border">
             <img src={r.url} alt={r.kind} className="h-full w-full object-cover" />
             <span className="absolute bottom-0 left-0 right-0 bg-background/70 text-center text-[10px] font-bold uppercase tracking-[0.2em]">{r.kind}</span>
-            <button type="button" aria-label="Remove" onClick={() => setRefs(refs.filter((_, j) => j !== i))} className="absolute right-1 top-1 rounded-full bg-background/80 p-0.5"><X className="size-3" /></button>
+            <Button variant="ghost" size="icon" aria-label={`Remove ${r.kind} reference`} onClick={() => setRefs(refs.filter((_, j) => j !== i))} className="absolute right-1 top-1 size-6 bg-background/80"><X className="size-3" /></Button>
           </div>))}</div>}
       </div>
-      <Button className="mt-4 w-full" disabled={!motion} onClick={onContinue}>Continue to scene<ArrowUpRight size={14} /></Button>
+      <Button className="mt-4 w-full" disabled={!motion} onClick={() => { if (motion) onContinue({ id: crypto.randomUUID(), motion: motion.file, references: refs.map(({ file, kind }) => ({ file, kind })) }); }}>Continue to scene<ArrowUpRight size={14} /></Button>
     </section>
   );
 }

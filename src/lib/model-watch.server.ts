@@ -27,6 +27,7 @@
  */
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { escapeEmailHtml } from "@/lib/email-html";
 import {
   fetchWithCredentialFallback,
   getBytePlusKey,
@@ -316,14 +317,14 @@ async function sendModelWatchEmail(opts: {
   const openedHtml = opts.opened.length
     ? `<h2 style="font-size:15px;color:#a78bfa;margin:0 0 8px">Now callable on ModelArk</h2>
        <ul style="margin:0 0 20px;padding-left:18px;color:#e5e7eb;font-size:13px;line-height:1.7">
-       ${opts.opened.map((t) => `<li><strong>${t.title}</strong> (${t.model_id}) — was ${t.from ?? "unknown"}, now <strong style="color:#34d399">${t.to}</strong>. Flip its Aurora model status to "live".</li>`).join("")}
+       ${opts.opened.map((t) => `<li><strong>${escapeEmailHtml(t.title)}</strong> (${escapeEmailHtml(t.model_id)}) — was ${escapeEmailHtml(t.from ?? "unknown")}, now <strong style="color:#34d399">${escapeEmailHtml(t.to)}</strong>. Flip its Aurora model status to "live".</li>`).join("")}
        </ul>`
     : "";
 
   const newHtml = listed.length
     ? `<h2 style="font-size:15px;color:#a78bfa;margin:0 0 8px">Newly spotted models</h2>
        <ul style="margin:0;padding-left:18px;color:#e5e7eb;font-size:13px;line-height:1.7">
-       ${listed.map((m) => `<li><strong>${m.title ?? m.model_id}</strong> — ${m.provider} · <code style="font-size:12px;color:#9ca3af">${m.model_id}</code></li>`).join("")}
+       ${listed.map((m) => `<li><strong>${escapeEmailHtml(m.title ?? m.model_id)}</strong> — ${escapeEmailHtml(m.provider)} · <code style="font-size:12px;color:#9ca3af">${escapeEmailHtml(m.model_id)}</code></li>`).join("")}
        </ul>
        ${more > 0 ? `<p style="color:#6b7280;font-size:12px;margin:8px 0 0">…and ${more} more in the admin panel.</p>` : ""}`
     : "";

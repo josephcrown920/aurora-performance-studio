@@ -4,6 +4,8 @@ https://github.com/josephcrown920/Auroraglobal.git SET UP THIS PROJECT
 
 ## Lovable handoff (start here)
 
+Current verified work and remaining blockers: [November 20 finish status](docs/FINISH-STATUS-2026-11-20.md). This is not a claim that every launch gate or live provider flow has passed.
+
 See [`lovable-updates/HANDOFF.md`](lovable-updates/HANDOFF.md) for the full work log, where development stopped, open blockers, and page screenshots in `lovable-updates/screenshots/`.
 
 Locked appearance rules: [`lovable-updates/UI-UX.md`](lovable-updates/UI-UX.md). Snapshot history: [`lovable-updates/SNAPSHOT.md`](lovable-updates/SNAPSHOT.md).

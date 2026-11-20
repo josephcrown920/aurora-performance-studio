@@ -22,6 +22,27 @@
       "when": 1794962272199,
       "tag": "0002_feature_box_media_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795210653151,
+      "tag": "0003_restrict_privileged_workflow_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795210692288,
+      "tag": "0004_restrict_subscription_aura_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795210792290,
+      "tag": "0005_private_external_master_jobs",
+      "breakpoints": true
     }
   ]
 }

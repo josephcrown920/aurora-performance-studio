@@ -47,10 +47,7 @@ export const Route = createFileRoute("/studio")({
     mode: typeof search.mode === "string" ? search.mode : undefined,
     q: typeof search.q === "string" ? search.q : undefined,
   }),
-  // Plain /studio opens the Video Agent studio; ?mode=edit etc. keep the editor.
-  beforeLoad: ({ search }) => {
-    if (!search.mode && !search.q) throw redirect({ to: "/video-agent" });
-  },
+  // Keep the original editor session at /studio; the agent has its own entry.
   component: StudioPage,
   head: () => ({
     meta: [

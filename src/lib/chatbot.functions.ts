@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText } from "ai";
 import { modelArkEnabled, modelArkResponses, modelArkText, modelArkTextModel } from "@/lib/modelark.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const SYSTEM = `You are AURORA CONCIERGE — the friendly in-app assistant for Aurora Studio,
 a premium AI creative platform (cinematic photos, video, lip-sync, UGC ads, virtual try-on,
@@ -19,6 +20,7 @@ const Msg = z.object({
 });
 
 export const auroraChat = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
     z.object({
       firstName: z.string().trim().max(60).optional(),
