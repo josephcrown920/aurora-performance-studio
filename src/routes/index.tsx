@@ -168,12 +168,25 @@ const HERO_SLIDES: ReadonlyArray<{
   focus?: string;
   eyebrow: string;
   badge?: string;
+  /** Optional looping demo clip shown instead of the still. */
+  video?: string;
   headline: string;
   sub: string;
   cta: string;
   ctaTo: string;
   refPrompt: string;
 }> = [
+  {
+    src: "/__l5e/assets-v1/7af8c755-390e-4b97-a2aa-ee916ac85b53/hero-2.png",
+    video: "/__l5e/assets-v1/3b471d8b-1c44-4d0d-9848-651cd5b67cd7/artist-performance-demo_1080p.mp4",
+    eyebrow: "Welcome to Aurora · Built for music artists",
+    badge: "★ TikTok30",
+    headline: "Go viral on TikTok in 30 seconds.",
+    sub: "Lip-sync, beat-synced visuals and 30 scroll-stopping TikToks from one performance — built to hook viewers in the first second.",
+    cta: "Start free — 5 Aura →",
+    ctaTo: "/spin",
+    refPrompt: "Scroll-stopping TikTok performance visual, bold styling, high-contrast color pop",
+  },
   {
     src: "/__l5e/assets-v1/84d9d0f6-c8f4-49de-9965-8bea94d27fff/hero-direct-identity.png",
     // The subject sits flush against the photo's right edge, so a centred
@@ -188,6 +201,7 @@ const HERO_SLIDES: ReadonlyArray<{
   },
   {
     src: "/__l5e/assets-v1/5486a6d0-288b-40a6-bbbc-5dde786b3160/hero-perform-anywhere.png",
+    video: "/__l5e/assets-v1/f8388914-80b3-4566-b6f9-3aa204eb2148/perform-anywhere-demo_1080p.mp4",
     eyebrow: "Flagship Feature",
     badge: "★ Pro",
     headline: "Perform Anywhere.",
@@ -208,6 +222,7 @@ const HERO_SLIDES: ReadonlyArray<{
   },
   {
     src: "/__l5e/assets-v1/1402c3bc-5115-43ad-b10b-4a28f1350a37/hero-colors.png",
+    video: "/__l5e/assets-v1/115da10a-8510-4232-9bf2-3badfcda4d85/motion-reference-demo_1080p.mp4",
     focus: "object-[70%_center]",
     eyebrow: "Colors Studio",
     badge: "★ Pro",
@@ -522,7 +537,22 @@ function LandingPage() {
             under these at 75% with the stills at 25%; the two bled into each
             other and read as a half-transparent "stuck" clip.) */}
         <div className="absolute inset-0 z-0">
-          {heroSlides.map((slide, i) => (
+          {heroSlides.map((slide, i) => slide.video ? (
+            <video
+              key={slide.src}
+              src={slide.video}
+              poster={slide.src}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload={i === 0 ? "auto" : "metadata"}
+              aria-hidden="true"
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
+                i === slideIdx ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          ) : (
             <ResponsiveImage
               key={slide.src}
               src={slide.src}
