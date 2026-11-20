@@ -136,7 +136,8 @@
 - [x] Pull Auroraglobal updates (PRs 149-151) — republish pending
 - [x] Show real Kling/Wan renders in Perform Anywhere
 - [x] Remove unused big files from the project (uploaded zips are outside the project)
-- [ ] Refix the luxury car interior scene in Perform Anywhere.
+- [x] Match Luxury Interior to the supplied three-reference Genjutsu flow; signed-in saved references and interior picker verified. Real image/motion generation not run.
+- [x] Match Layers entry to the supplied visual references while retaining the native editor; signed-in photo upload and timeline handoff verified on desktop, phone layouts checked.
 - [x] Android App Bundle build started on Expo (production profile, build ce5345bf) — download when Expo finishes.
 - [ ] Run repository resizing again (remove remaining bloat).
 - [x] Post-sign-in 'Create something new' tool index (colored style, prices on the left) + matching side menu; phone heading clear of Menu/back buttons.

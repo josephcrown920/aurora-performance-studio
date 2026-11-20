@@ -28,6 +28,7 @@ import joshPortrait from "@/assets/nba-josh/portrait.jpg.asset.json";
 import { SoulPicker } from "@/components/soul/SoulPicker";
 import { EnvironmentPickerDialog } from "@/components/performance/EnvironmentPicker";
 import { PERFORM_ENVIRONMENTS, LUXURY_INTERIORS, absoluteUrl } from "@/lib/environment-presets";
+import { GenjutsuFinishing } from "@/components/performance/GenjutsuFinishing";
 
 function initial(kind: PerformanceVariantKind, mode: "colors" | "anywhere"): PerformanceVariantPayload {
   const references = Object.fromEntries(PERFORMANCE_VARIANT_CATALOG[kind].references.map((item) => [item.id, null]));
@@ -55,6 +56,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
   // pose guide without a cross-origin canvas read.
   const [localTake, setLocalTake] = useState<string | null>(null);
   const [depthBusy, setDepthBusy] = useState(false);
+  const [referenceBusy, setReferenceBusy] = useState(false);
   useEffect(() => () => { if (localTake) URL.revokeObjectURL(localTake); }, [localTake]);
   // Default Genjutsu scene: the graffiti wall, until the creator picks or uploads another.
   useEffect(() => {
@@ -242,6 +244,41 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not build the depth guide");
     } finally { setDepthBusy(false); }
+  }
+
+  if (mode === "anywhere" && kind === "luxury_interior") {
+    const slots = [
+      { id: "identity", number: "01", label: "Identity / face", hint: "Your face, outfit and likeness." },
+      { id: "interior", number: "02", label: "Vehicle interior", hint: "Cabin, lighting, trim and materials." },
+      { id: "composition", number: "03", label: "Seated composition", hint: "Seat position and camera framing." },
+    ];
+    const takeUrl = localTake ?? draft.phoneVideoUrl;
+    return <div className="luxury-workflow">
+      <nav aria-label="Luxury workflow" className="luxury-progress">{["References → scene", "Your performance", "Motion → final"].map((label, i) => <span key={label}><b>0{i + 1}</b>{label}</span>)}</nav>
+      <section className="luxury-stage" aria-label="Luxury scene references">
+        <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-primary">01 / BUILD THE SCENE</p><h2 className="mt-2 text-2xl font-bold">Three references. One luxury scene.</h2></div><Button variant="outline" disabled={!ready || referenceBusy} onClick={() => fileRefs.current["bulk"]?.click()}><Upload className="size-4" />Attach images</Button></header>
+        <input ref={(node) => { fileRefs.current["bulk"] = node; }} aria-label="Attach three reference images" type="file" accept="image/*" multiple hidden onChange={(event) => {
+          const files = Array.from(event.target.files ?? []); event.target.value = "";
+          const empty = slots.filter((slot) => !draft.references[slot.id]);
+          setReferenceBusy(true);
+          void (async () => { try { for (const [i, file] of files.entries()) { const slot = empty[i]; if (slot) await upload(file, slot.id, "image"); } } catch (error) { toast.error(error instanceof Error ? error.message : "Upload failed"); } finally { setReferenceBusy(false); } })();
+        }} />
+        <div className="luxury-reference-grid">{slots.map((slot) => <article key={slot.id} className="luxury-reference">
+          <div className="flex items-center justify-between"><span className="font-mono text-xs text-primary">{slot.number}</span>{draft.references[slot.id] && <Check className="size-4 text-primary" />}</div><h3 className="mt-2 font-bold">{slot.label}</h3>
+          <Button variant="ghost" className="luxury-reference-upload" disabled={!ready || referenceBusy} onClick={() => slot.id === "interior" ? setPickerSlot("interior") : fileRefs.current[slot.id]?.click()}>{draft.references[slot.id] ? <img src={draft.references[slot.id] ?? ""} alt={slot.label} /> : <><Upload className="size-6" /><span>Upload image</span></>}</Button>
+          <p className="mt-3 text-xs text-muted-foreground">{slot.hint}</p>
+          <input ref={(node) => { fileRefs.current[slot.id] = node; }} aria-label={`Upload ${slot.label}`} type="file" accept="image/*" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { setReferenceBusy(true); void upload(file, slot.id, "image").catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")).finally(() => setReferenceBusy(false)); } }} />
+        </article>)}</div>
+        <details className="luxury-library"><summary>Environment library · Luxury interiors</summary><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{LUXURY_INTERIORS.map((preset) => <Button key={preset.id} variant="ghost" className="h-auto min-w-0 flex-col overflow-hidden p-0 whitespace-normal" disabled={referenceBusy || !ready} onClick={() => { setReferenceBusy(true); setDraft((d) => ({ ...d, settings: { ...d.settings, interior: preset.prompt } })); void usePresetImage("interior", preset.image).catch((error) => toast.error(error instanceof Error ? error.message : "Could not load interior")).finally(() => setReferenceBusy(false)); }}><img src={preset.image} alt={preset.label} className="aspect-video w-full rounded-md object-cover" /><span className="py-2 text-xs">{preset.label}</span></Button>)}</div></details>
+        <label className="mt-5 grid gap-2 text-xs font-semibold">Scene direction<textarea aria-label="Luxury scene direction" className="min-h-24 rounded-md border border-input bg-background p-3 text-sm" value={draft.settings.direction ?? ""} placeholder="Keep my face and seated pose. Match the cabin, starlight ceiling and camera framing." onChange={(e) => setDraft((d) => ({ ...d, settings: { ...d.settings, direction: e.target.value } }))} /></label>
+        <Button className="mt-4" disabled={!ready || referenceBusy || !requiredReady || plateMutation.isPending} onClick={() => plateMutation.mutate(undefined)}>{plateMutation.isPending || referenceBusy ? <Loader2 className="size-4 animate-spin" /> : <Layers3 className="size-4" />}Generate luxury scene</Button>
+        {draft.base && <div className="mt-5"><img src={draft.base.url} alt="Generated luxury scene" className="max-h-96 w-full rounded-md object-contain" /><Button className="mt-3" variant="outline" disabled={draft.base.approved} onClick={() => setDraft((d) => ({ ...d, base: d.base && { ...d.base, approved: true } }))}><Check className="size-4" />{draft.base.approved ? "Scene approved" : "Approve scene"}</Button></div>}
+      </section>
+      <section className="luxury-stage" aria-label="Seated performance"><p className="text-xs text-primary">02 / YOUR PERFORMANCE</p><h2 className="mt-2 text-2xl font-bold">Same seat. Your real movement.</h2><div className="mt-5 grid gap-4 md:grid-cols-2"><div className="luxury-take">{takeUrl ? <video src={takeUrl} controls playsInline className="max-h-80 w-full" /> : <Video className="size-10 text-muted-foreground" />}<Button variant="outline" disabled={!ready} onClick={() => fileRefs.current["take"]?.click()}><Upload className="size-4" />{takeUrl ? "Replace performance" : "Upload performance"}</Button><input ref={(node) => { fileRefs.current["take"] = node; }} aria-label="Upload seated performance" hidden type="file" accept="video/*" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadTake(file).catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); }} /></div><div className="flex items-center"><p className="text-sm text-muted-foreground">Match the approved scene’s seated pose and camera angle. Keep your face and hands visible.</p></div></div></section>
+      <section className="luxury-stage" aria-label="Luxury motion render"><p className="text-xs text-primary">03 / MOTION → FINAL</p><h2 className="mt-2 mb-5 text-2xl font-bold">Bring the scene to life.</h2>{draft.base ? <PlateCard label="Luxury performance" plate={draft.base} motion={draft.motions.find((item) => item.presetId === "base")} generations={generations.data?.items ?? []} busy={motionMutation.isPending || !draft.phoneVideoUrl} onApprove={() => setDraft((d) => ({ ...d, base: d.base && { ...d.base, approved: true } }))} onAnimate={() => motionMutation.mutate("base")} /> : <p className="text-sm text-muted-foreground">Your approved scene and performance will appear here.</p>}</section>
+      <GenjutsuFinishing videoUrl={finalUrl} audioUrl={draft.audioUrl} onAudio={(file) => upload(file, "promotional-song", "audio")} />
+      <EnvironmentPickerDialog open={pickerSlot === "interior"} onOpenChange={(open) => { if (!open) setPickerSlot(null); }} presets={LUXURY_INTERIORS} selectedId={pickedIds["interior"] ?? null} onUpload={() => { setPickerSlot(null); fileRefs.current["interior"]?.click(); }} onPick={(preset) => { setPickerSlot(null); setPickedIds((d) => ({ ...d, interior: preset.id })); setDraft((d) => ({ ...d, settings: { ...d.settings, interior: preset.prompt } })); setReferenceBusy(true); void usePresetImage("interior", preset.image).catch((error) => toast.error(error instanceof Error ? error.message : "Could not load interior")).finally(() => setReferenceBusy(false)); }} />
+    </div>;
   }
 
   if (mode === "anywhere") {

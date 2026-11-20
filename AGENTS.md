@@ -27,6 +27,7 @@
 - /studio and /studio?mode=edit open the complete GUI Video Editor in editing mode; Codex remains at ?mode=codex, and Home, Canvas Director and PerformAnywhereWorkspace retain their existing paths so approved workflows cannot drift.
 
 - /layers opens GuyStudio in Layers mode with the same LayerStudio and asset callback as Studio; this preserves the original Remix appearance and one editor session rather than embedding or substituting another app.
+- Luxury Interior's three-reference presentation lives in PerformanceVariantWorkflow and Layers' visual entry lives in LayerStudio; keeping both inside their existing feature boundaries preserves account drafts and editor handoffs.
 
 - Identity contract: src/lib/identity/contract.ts is the single identity rule set; /api/guy/image and video face swap enforce it server-side so UI cannot bypass it.
 - Preserve PureMix's upstream Python engine under artifacts/puremix-original; it requires a separate Python-capable worker for hosted mastering, never a subprocess inside a web server function.

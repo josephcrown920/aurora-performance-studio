@@ -146,7 +146,12 @@ export function LayerStudio({ onAsset }: { onAsset: (url: string, kind: "image" 
 
   return (
     <div className="layers-app mx-auto w-full max-w-[1500px]">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-5 py-5 sm:px-7">
+      <section className="layers-reference-cover" aria-label="Aurora Layers">
+        <img src={braidsImg} alt="Cinematic wardrobe and hair layer edit" className="layers-cover-photo" />
+        <div className="layers-cover-content"><p className="font-mono text-xs">AURORA / LAYERS</p><h2>One frame.<br /><span>Infinite layers.</span></h2><p className="mt-4 max-w-md text-sm">Change the wardrobe, jewelry or light. Keep the frame yours.</p><Button className="mt-6" onClick={() => { document.getElementById("native-layers-controls")?.scrollIntoView({ behavior: "smooth", block: "start" }); if (!source) input.current?.click(); }}><Upload className="size-4" />{source ? "Continue editing" : "Open studio"}</Button></div>
+        <div className="layers-cover-strip">{PRESETS.map((preset) => <Button key={preset.label} variant="ghost" className="h-auto min-w-0 flex-col gap-0 overflow-hidden p-0 whitespace-normal" onClick={() => { setPrompt(preset.prompt); setTarget(preset.target); document.getElementById("native-layers-controls")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><img src={preset.image} alt={preset.label} className="aspect-[4/3] w-full object-cover" /><span className="w-full bg-background/80 px-2 py-2 text-left text-xs">{preset.label}</span></Button>)}</div>
+      </section>
+      <div id="native-layers-controls" className="flex scroll-mt-20 flex-wrap items-center justify-between gap-4 border-b border-border px-5 py-5 sm:px-7">
         <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-lg bg-primary/15 text-primary"><Layers3 /></span><div><p className="font-mono text-[10px] text-muted-foreground">AURORA PERFORMANCE STUDIO</p><h1 className="font-display text-2xl font-extrabold">Layers</h1></div></div>
         <div className="flex items-center gap-2"><span className="hidden text-xs text-muted-foreground sm:inline">{ordered.length} shots</span><Button variant="outline" size="sm" onClick={newProject} disabled={!!busy}><Plus />New shoot</Button><Button size="sm" onClick={() => void save()} disabled={!hasRenders || !!busy}><Save />Save shoot</Button></div>
       </div>
@@ -220,7 +225,7 @@ function ProductVisuals({ source, busy, onAsset }: { source: string | null; busy
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
-  const active = PRODUCT_MODES.find((m) => m.id === mode)!;
+  const active = PRODUCT_MODES.find((m) => m.id === mode) ?? PRODUCT_MODES[0];
   const disabled = busy || running;
 
   async function generate() {
