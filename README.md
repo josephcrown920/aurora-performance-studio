@@ -27,6 +27,11 @@ Genjutsu (Perform Anywhere and GRWM), Colors Studio, Multi-Angle Camera, TikTok3
 | colors | ![colors](docs/snapshots/colors.jpg) |
 | lipsync | ![lipsync](docs/snapshots/lipsync.jpg) |
 | spin | ![spin](docs/snapshots/spin.jpg) |
+| layers | ![layers](docs/snapshots/layers.jpg) |
+| luxury-interior | ![luxury-interior](docs/snapshots/luxury-interior.jpg) |
+| gifts | ![gifts](docs/snapshots/gifts.jpg) |
+
+Snapshots refreshed November 21, 2026.
 
 ## Repository sync
 
