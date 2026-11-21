@@ -20,6 +20,10 @@ export const KIE_VIDEO_MODELS: KieModel[] = [
   { id: "grok-imagine/image-to-video", label: "Grok Imagine Image", kind: "video", note: "Kie · cheap photo animation" },
   { id: "bytedance/seedance-2-mini", label: "Seedance 2.0 Mini", kind: "video", note: "Kie · 5-second text or first-frame video" },
   { id: "hailuo/02-image-to-video-standard", label: "MiniMax Hailuo 02", kind: "video", note: "Kie · photo animation, not driving-video transfer" },
+  { id: "hailuo/2-3-image-to-video-pro", label: "MiniMax Hailuo 2.3 Pro", kind: "video", note: "Kie · latest MiniMax, photo to video" },
+  { id: "hailuo/2-3-image-to-video-standard", label: "MiniMax Hailuo 2.3", kind: "video", note: "Kie · latest MiniMax, cheaper tier" },
+  { id: "wan/2-6-text-to-video", label: "Wan 2.6", kind: "video", note: "Kie · latest Wan, text to video" },
+  { id: "wan/2-6-image-to-video", label: "Wan 2.6 Image", kind: "video", note: "Kie · latest Wan, animate a photo" },
 ];
 
 export const KIE_MOTION_MODEL = "kling-2.6/motion-control";

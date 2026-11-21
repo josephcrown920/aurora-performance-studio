@@ -31,6 +31,8 @@ export const IMAGE_ENGINES: Engine[] = [
 export const VIDEO_ENGINES: Engine[] = [
   { id: "kie:kling-2.6/text-to-video", name: "Kling 2.6 (Kie)", model: "kling-2.6/text-to-video", note: "Kie.ai · text or photo to video", available: true },
   { id: "kie:grok-imagine/text-to-video", name: "Grok Imagine (Kie)", model: "grok-imagine/text-to-video", note: "Kie.ai · cheapest drafts", available: true },
+  { id: "kie:hailuo/2-3-image-to-video-pro", name: "MiniMax Hailuo 2.3 Pro (Kie)", model: "hailuo/2-3-image-to-video-pro", note: "Kie.ai · latest MiniMax", available: true },
+  { id: "kie:wan/2-6-text-to-video", name: "Wan 2.6 (Kie)", model: "wan/2-6-text-to-video", note: "Kie.ai · latest Wan", available: true },
   { id: "seedance25", name: "Seedance 2.5", model: "dreamina-seedance-2-5-260628", provider: "ark", note: "ModelArk · best motion, image-to-video", available: true },
   { id: "seedance2", name: "Seedance 2.0", model: "dreamina-seedance-2-0-260128", provider: "ark", note: "ModelArk · multimodal video", available: true },
   { id: "seedance2fast", name: "Seedance 2.0 Fast", model: "dreamina-seedance-2-0-fast-260128", provider: "ark", note: "ModelArk · quick drafts", available: true },
