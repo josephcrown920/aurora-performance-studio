@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { kieImage, kieVideo } from "@/lib/kie-client";
 import { putEditorHandoff } from "@/lib/genjutsu-handoff";
+import { STUDIO_TEMPLATES } from "@/lib/template-studio";
 
 type Tool = "image" | "video";
 type Item = { id: string; tool: Tool; prompt: string; url?: string; status: "running" | "done" | "failed"; error?: string; at: number; aspect: string };
@@ -37,6 +38,8 @@ export function KreaStudio() {
   const [resolution, setResolution] = useState("1080p");
   const [duration, setDuration] = useState("5");
   const [review, setReview] = useState(false);
+  const [generations, setGenerations] = useState(1);
+  const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const [feed, setFeed] = useState<Item[]>([]);
   const [open, setOpen] = useState<Item | null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
@@ -47,6 +50,7 @@ export function KreaStudio() {
   const canRun = !!user && prompt.trim().length > 2;
   const isGreeting = /^(hi|hey|hello|yo|sup|good (morning|afternoon|evening))[!.?\s]*$/i.test(prompt.trim());
   const current = TOOLS.find((t) => t.id === tool)!;
+  const viralPresets = STUDIO_TEMPLATES.filter(t => t.category === "Viral");
 
   async function run() {
     if (!user) { window.location.assign("/auth"); return; }
@@ -57,7 +61,7 @@ export function KreaStudio() {
     const patch = (p: Partial<Item>) => setFeed((f) => f.map((i) => (i.id === item.id ? { ...i, ...p } : i)));
     try {
       const url = tool === "image" ? await kieImage(prompt, { aspect, refs: photo ? [photo] : [] })
-        : await kieVideo(model, prompt, { aspect, image: photo ?? undefined });
+        : await kieVideo(model, prompt, { aspect, image: photo ?? undefined, duration: Number(duration) });
       patch({ url, status: "done" });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Generation failed";
@@ -84,13 +88,14 @@ export function KreaStudio() {
     <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
       <label className="flex items-center gap-2">Resolution <select aria-label="Resolution" value={resolution} onChange={(e) => setResolution(e.target.value)} className="rounded-lg border border-border bg-card p-2">{["720p", "1080p", "2K", "4K"].map(v => <option key={v}>{v}</option>)}</select></label>
       {tool === "video" && <label className="flex items-center gap-2">Length <select aria-label="Video length" value={duration} onChange={(e) => setDuration(e.target.value)} className="rounded-lg border border-border bg-card p-2">{["5", "10", "15", "30"].map(v => <option key={v} value={v}>{v}s</option>)}</select></label>}
-      <span className="text-[11px]">Availability depends on model. Review before spending credits.</span>
+      <label className="flex items-center gap-2">Outputs <select aria-label="Number of generations" value={generations} onChange={e => setGenerations(Number(e.target.value))} className="rounded-lg border border-border bg-card p-2">{[1,2,3,4].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+      <span className="text-[11px]">Only one output is currently supported per request.</span>
     </div>
     <div className="flex flex-wrap items-center gap-1 px-2 pb-1">
       <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
       <button onClick={() => photoRef.current?.click()} aria-label="Attach photo" title="Attach photo" className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><Paperclip size={17} /></button>
       {<div className="flex rounded-full bg-muted/60 p-0.5">{ASPECTS.map((a) => <button key={a} onClick={() => setAspect(a)} className={`h-8 rounded-full px-3 text-[11px] font-semibold ${aspect === a ? "bg-background text-foreground shadow" : "text-muted-foreground"}`}>{a}</button>)}</div>}
-      {tool === "video" && <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Video model" className="h-9 rounded-full border-0 bg-muted/60 px-3 text-xs font-medium outline-none">{VIDEO_MODELS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>}
+
       <button onClick={() => setReview(true)} disabled={!prompt.trim()} aria-label="Review generation"
         className="ml-auto grid size-10 place-items-center rounded-full bg-foreground text-background transition disabled:opacity-30">
         <ArrowUp size={18} />
@@ -118,7 +123,7 @@ export function KreaStudio() {
       <div className="max-w-full overflow-x-auto">{modes}</div>
       {composer}
       <div className="flex flex-wrap justify-center gap-2">{IDEAS[tool].map((idea) => <button key={idea} onClick={() => setPrompt(idea)} className="rounded-full border border-border bg-card/50 px-3.5 py-1.5 text-xs text-muted-foreground hover:border-foreground/40 hover:text-foreground">{idea}</button>)}</div>
-      <Link to="/templates" className="rounded-2xl border border-primary/30 bg-primary/10 px-5 py-3 text-sm font-medium text-primary backdrop-blur-xl">Explore Aurora effects & presets · 41 platform templates</Link>
+      {tool === "video" && <section aria-label="Video models and presets" className="w-full space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-xl"><h2 className="text-sm font-semibold">Video models</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{VIDEO_MODELS.map(([id,label]) => <button key={id} onClick={() => setModel(id)} className={`flex items-center gap-2 rounded-xl border p-3 text-left text-xs ${model===id ? "border-primary bg-primary/15" : "border-white/10"}`}><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/10 font-bold">{label.slice(0,1)}</span>{label}</button>)}</div><h2 className="text-sm font-semibold">Viral effects & presets</h2><div className="flex gap-3 overflow-x-auto pb-2">{viralPresets.map(t => <button key={t.id} onClick={() => {setSelectedPreset(t.id);setPrompt(t.videoPrompt || t.blurb);setTool("video");}} className={`w-32 shrink-0 overflow-hidden rounded-xl border text-left ${selectedPreset===t.id?"border-primary":"border-white/10"}`}><img src={t.thumbnail} alt="" className="aspect-square w-full object-cover"/><span className="block p-2 text-xs">{t.title}</span></button>)}</div><p className="text-xs text-muted-foreground">Presets fill the prompt; this panel does not execute the full multi-step template pipeline.</p></section>}
     </main> : <>
       <main className="relative columns-2 gap-2 p-2 pb-64 md:columns-3 xl:columns-5">
         {feed.map((i) => <figure key={i.id} className="group relative mb-2 break-inside-avoid overflow-hidden rounded-2xl bg-card">
@@ -139,7 +144,7 @@ export function KreaStudio() {
       </div>
     </>}
 
-    {review && <div role="dialog" aria-label="Review generation" className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-xl"><div className="w-full max-w-md space-y-4 rounded-3xl border border-white/15 bg-card/95 p-6 shadow-2xl"><h2 className="text-xl font-semibold">Review before generating</h2><p className="text-sm text-muted-foreground">{isGreeting ? "Tell Aurora what you want to create. A greeting is not a generation request." : prompt}</p><dl className="grid grid-cols-2 gap-2 text-sm"><dt>Type</dt><dd>{tool}</dd><dt>Model</dt><dd>{tool === "video" ? VIDEO_MODELS.find(m => m[0] === model)?.[1] : "Default image model"}</dd><dt>Aspect</dt><dd>{aspect}</dd><dt>Requested resolution</dt><dd>{resolution}</dd>{tool === "video" && <><dt>Requested duration</dt><dd>{duration}s</dd></>}<dt>Credit estimate</dt><dd>Not available — verify before purchase</dd></dl><p className="text-xs text-amber-300">Resolution and duration controls are not yet connected to the generation API. The provider may use its defaults. Do not proceed if exact settings or pricing are required.</p><div className="flex gap-3"><button className="rounded-xl border border-border px-4 py-2" onClick={() => setReview(false)}>Keep planning</button><button className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40" disabled={!canRun || isGreeting} onClick={() => void run()}>Confirm generation</button></div></div></div>}
+    {review && <div role="dialog" aria-label="Review generation" className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-xl"><div className="w-full max-w-md space-y-4 rounded-3xl border border-white/15 bg-card/95 p-6 shadow-2xl"><h2 className="text-xl font-semibold">Review before generating</h2><p className="text-sm text-muted-foreground">{isGreeting ? "Tell Aurora what you want to create. A greeting is not a generation request." : prompt}</p><dl className="grid grid-cols-2 gap-2 text-sm"><dt>Type</dt><dd>{tool}</dd><dt>Model</dt><dd>{tool === "video" ? VIDEO_MODELS.find(m => m[0] === model)?.[1] : "Default image model"}</dd><dt>Aspect</dt><dd>{aspect}</dd><dt>Requested resolution</dt><dd>{resolution} (not wired)</dd><dt>Outputs</dt><dd>{generations} requested (1 supported)</dd>{tool === "video" && <><dt>Requested duration</dt><dd>{duration}s</dd></>}<dt>Credit estimate</dt><dd>Not available — verify before purchase</dd></dl><p className="text-xs text-amber-300">Resolution and duration controls are not yet connected to the generation API. The provider may use its defaults. Do not proceed if exact settings or pricing are required.</p><div className="flex gap-3"><button className="rounded-xl border border-border px-4 py-2" onClick={() => setReview(false)}>Keep planning</button><button className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40" disabled={!canRun || isGreeting || generations !== 1} onClick={() => void run()}>Confirm generation</button></div></div></div>}
     {open?.url && <div role="dialog" aria-label="Preview" className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur" onClick={() => setOpen(null)}>
       <div className="flex max-h-full max-w-4xl flex-col gap-3" onClick={(e) => e.stopPropagation()}>
         {open.tool === "image" ? <img src={open.url} alt={open.prompt} className="max-h-[75vh] rounded-2xl object-contain" /> : <video src={open.url} controls autoPlay playsInline className="max-h-[75vh] rounded-2xl" />}
