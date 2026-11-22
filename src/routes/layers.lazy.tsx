@@ -1,8 +1,5 @@
-import { ClientOnly, createLazyFileRoute } from "@tanstack/react-router";
-import { GuyStudio } from "@/features/guy-studio/GuyStudio";
+import { createLazyFileRoute } from "@tanstack/react-router";
+import { AuroraLayersStudio } from "@/components/layers/AuroraLayersStudio";
 
-export const Route = createLazyFileRoute("/layers")({ component: LayersWorkspace });
-
-function LayersWorkspace() {
-  return <ClientOnly fallback={<p role="status">Opening Layers…</p>}><GuyStudio initialMode="layers" /></ClientOnly>;
-}
+// Layers is a dedicated still-image editing workspace, not Guy Studio.
+export const Route = createLazyFileRoute("/layers")({ component: AuroraLayersStudio });
