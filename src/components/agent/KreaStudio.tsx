@@ -34,6 +34,9 @@ export function KreaStudio() {
   const [aspect, setAspect] = useState("9:16");
   const [model, setModel] = useState<string>(VIDEO_MODELS[0][0]);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [resolution, setResolution] = useState("1080p");
+  const [duration, setDuration] = useState("5");
+  const [review, setReview] = useState(false);
   const [feed, setFeed] = useState<Item[]>([]);
   const [open, setOpen] = useState<Item | null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
@@ -42,11 +45,13 @@ export function KreaStudio() {
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(feed.filter((i) => i.status === "done").slice(0, 60))); }, [feed]);
 
   const canRun = !!user && prompt.trim().length > 2;
+  const isGreeting = /^(hi|hey|hello|yo|sup|good (morning|afternoon|evening))[!.?\s]*$/i.test(prompt.trim());
   const current = TOOLS.find((t) => t.id === tool)!;
 
   async function run() {
     if (!user) { window.location.assign("/auth"); return; }
-    if (!canRun) return;
+    if (!canRun || isGreeting || !review) return;
+    setReview(false);
     const item: Item = { id: crypto.randomUUID(), tool, prompt: prompt.trim() || current.label, status: "running", at: Date.now(), aspect };
     setFeed((f) => [item, ...f]);
     const patch = (p: Partial<Item>) => setFeed((f) => f.map((i) => (i.id === item.id ? { ...i, ...p } : i)));
@@ -74,14 +79,19 @@ export function KreaStudio() {
       {photo && <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs"><ImageIcon size={12} />{photo.name.slice(0, 22)}<button aria-label="Remove photo" onClick={() => setPhoto(null)}><X size={12} /></button></span>}
     </div>}
     <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={empty ? 3 : 2} placeholder={current.hint}
-      onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void run(); } }}
+      onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); setReview(true); } }}
       className="w-full resize-none bg-transparent px-4 pt-3 text-base outline-none placeholder:text-muted-foreground" />
+    <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
+      <label className="flex items-center gap-2">Resolution <select aria-label="Resolution" value={resolution} onChange={(e) => setResolution(e.target.value)} className="rounded-lg border border-border bg-card p-2">{["720p", "1080p", "2K", "4K"].map(v => <option key={v}>{v}</option>)}</select></label>
+      {tool === "video" && <label className="flex items-center gap-2">Length <select aria-label="Video length" value={duration} onChange={(e) => setDuration(e.target.value)} className="rounded-lg border border-border bg-card p-2">{["5", "10", "15", "30"].map(v => <option key={v} value={v}>{v}s</option>)}</select></label>}
+      <span className="text-[11px]">Availability depends on model. Review before spending credits.</span>
+    </div>
     <div className="flex flex-wrap items-center gap-1 px-2 pb-1">
       <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
       <button onClick={() => photoRef.current?.click()} aria-label="Attach photo" title="Attach photo" className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><Paperclip size={17} /></button>
       {<div className="flex rounded-full bg-muted/60 p-0.5">{ASPECTS.map((a) => <button key={a} onClick={() => setAspect(a)} className={`h-8 rounded-full px-3 text-[11px] font-semibold ${aspect === a ? "bg-background text-foreground shadow" : "text-muted-foreground"}`}>{a}</button>)}</div>}
       {tool === "video" && <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Video model" className="h-9 rounded-full border-0 bg-muted/60 px-3 text-xs font-medium outline-none">{VIDEO_MODELS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>}
-      <button onClick={() => void run()} disabled={!!user && !canRun} aria-label="Generate"
+      <button onClick={() => setReview(true)} disabled={!prompt.trim()} aria-label="Review generation"
         className="ml-auto grid size-10 place-items-center rounded-full bg-foreground text-background transition disabled:opacity-30">
         <ArrowUp size={18} />
       </button>
@@ -128,6 +138,7 @@ export function KreaStudio() {
       </div>
     </>}
 
+    {review && <div role="dialog" aria-label="Review generation" className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-xl"><div className="w-full max-w-md space-y-4 rounded-3xl border border-white/15 bg-card/95 p-6 shadow-2xl"><h2 className="text-xl font-semibold">Review before generating</h2><p className="text-sm text-muted-foreground">{isGreeting ? "Tell Aurora what you want to create. A greeting is not a generation request." : prompt}</p><dl className="grid grid-cols-2 gap-2 text-sm"><dt>Type</dt><dd>{tool}</dd><dt>Model</dt><dd>{tool === "video" ? VIDEO_MODELS.find(m => m[0] === model)?.[1] : "Default image model"}</dd><dt>Aspect</dt><dd>{aspect}</dd><dt>Requested resolution</dt><dd>{resolution}</dd>{tool === "video" && <><dt>Requested duration</dt><dd>{duration}s</dd></>}<dt>Credit estimate</dt><dd>Not available — verify before purchase</dd></dl><p className="text-xs text-amber-300">Resolution and duration controls are not yet connected to the generation API. The provider may use its defaults. Do not proceed if exact settings or pricing are required.</p><div className="flex gap-3"><button className="rounded-xl border border-border px-4 py-2" onClick={() => setReview(false)}>Keep planning</button><button className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40" disabled={!canRun || isGreeting} onClick={() => void run()}>Confirm generation</button></div></div></div>}
     {open?.url && <div role="dialog" aria-label="Preview" className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur" onClick={() => setOpen(null)}>
       <div className="flex max-h-full max-w-4xl flex-col gap-3" onClick={(e) => e.stopPropagation()}>
         {open.tool === "image" ? <img src={open.url} alt={open.prompt} className="max-h-[75vh] rounded-2xl object-contain" /> : <video src={open.url} controls autoPlay playsInline className="max-h-[75vh] rounded-2xl" />}
