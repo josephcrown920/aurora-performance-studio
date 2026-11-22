@@ -66,15 +66,15 @@ function ProofReelPlayer() {
     void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
   };
 
-  return <div ref={containerRef} className="relative w-full overflow-hidden bg-[#09070f] shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)] sm:rounded-3xl sm:border sm:border-white/10">
-    <div className="relative h-[min(70vh,650px)] min-h-[350px] w-full overflow-hidden bg-black sm:h-[min(65vh,650px)]">
+  return <div ref={containerRef} className="relative w-full overflow-hidden rounded-3xl border border-white/10 bg-[#09070f] shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)]">
+    <div className="relative aspect-video w-full overflow-hidden bg-black">
       {/* Soft edge-to-edge fill preserves the original portrait framing without black bars. */}
       <video aria-hidden="true" tabIndex={-1} muted playsInline autoPlay loop
         src={PROOF_REELS[index].src} className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-3xl opacity-50" />
       <video key={PROOF_REELS[index].src} ref={videoRef} src={PROOF_REELS[index].src}
         autoPlay muted playsInline preload="auto" disablePictureInPicture
         onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        className="absolute inset-0 h-full w-full object-contain" aria-label={PROOF_REELS[index].label} />
+        className="absolute inset-0 h-full w-full object-cover" aria-label={PROOF_REELS[index].label} />
       {!playing && <button type="button" onClick={() => { void videoRef.current?.play().then(() => setPlaying(true)).catch(() => {}); }}
         className="absolute inset-0 z-10 grid place-items-center bg-black/15 text-white" aria-label="Play showcase video">
         <span className="rounded-full bg-black/60 px-6 py-4 text-lg font-semibold backdrop-blur-sm">▶ Play</span>
@@ -762,9 +762,9 @@ function LandingPage() {
         </div>
       </header>
 
-      <section className="border-b border-white/8 bg-[#08080e] py-12">
-        <ScrollReveal className="mx-auto w-full max-w-5xl">
-          <div className="mb-5 px-5 text-center">
+      <section className="border-b border-white/8 bg-[#08080e] px-5 py-12">
+        <ScrollReveal className="mx-auto max-w-5xl">
+          <div className="mb-5 text-center">
             <span className="text-xs font-bold uppercase tracking-[0.3em] text-[#a78bfa]">See it in action</span>
             <h2 className="mt-2 text-3xl font-semibold text-white">A real Aurora output, from direction to delivery.</h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">
