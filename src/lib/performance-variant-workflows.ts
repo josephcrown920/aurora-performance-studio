@@ -85,4 +85,4 @@ export function parseSwapMode(value: string | undefined | null): SwapMode {
 }
 
 /** Draft settings that steer rendering and must not be pasted into prompts as scene text. */
-export const NON_PROMPT_SETTINGS = new Set(["resolution", "swap"]);
+export const NON_PROMPT_SETTINGS = new Set(["resolution", "swap", "motionModel"]);

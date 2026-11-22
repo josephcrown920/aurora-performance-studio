@@ -43,3 +43,18 @@ describe("authorized Kie alternatives (local contracts, not provider proof)", ()
     expect(motionCostFor(40, "1080p")).toBe(60);
   });
 });
+
+describe("motion model choices", () => {
+  it("offers Kling, Seedance 2.0 Mini, Seedance 2.5, Wan and MiniMax", async () => {
+    const { MOTION_MODEL_OPTIONS, motionModelSchema } = await import("./kie-payloads");
+    expect(MOTION_MODEL_OPTIONS.map((m) => m.id)).toEqual(["kling-2.6/motion-control", "bytedance/seedance-2-mini", "byteplus/seedance-2.5", "wan/2-2-animate-move", "hailuo/2-3-image-to-video-pro"]);
+    expect(motionModelSchema.safeParse("omnihuman-2-0").success).toBe(false);
+  });
+  it("marks MiniMax as not copying the performance video and never sends it one", async () => {
+    const { MOTION_MODEL_OPTIONS, buildKieHailuoInput } = await import("./kie-payloads");
+    expect(MOTION_MODEL_OPTIONS.find((m) => m.id === "hailuo/2-3-image-to-video-pro")?.usesVideo).toBe(false);
+    const input = buildKieHailuoInput("https://example.com/plate.png", "dance", 10);
+    expect(input).toEqual({ prompt: "dance", image_url: "https://example.com/plate.png", duration: "10", resolution: "768P" });
+    expect(JSON.stringify(input)).not.toContain("video");
+  });
+});

@@ -32,7 +32,7 @@ function ShotCard({ data, selected }: NodeProps<ShotFlowNode>) {
     <div className="flow-node-body">
       <h3 className="truncate text-sm font-semibold">{shot.title}</h3>
       {(shot.action || shot.prompt || shot.videoPrompt) && <p className="line-clamp-2 text-[11px] text-muted-foreground">{shot.action || shot.prompt || shot.videoPrompt}</p>}
-      <div className="flow-node-chips"><span>{shot.videoModel ?? k.model}</span><span>{shot.duration}s</span><span className={ready ? "is-ready" : ""}>{ready ? "Ready" : "Empty"}</span></div>
+      <div className="flow-node-chips"><span>{kindOf(shot) === "video" ? (shot.videoModel ?? k.model) : k.model}</span><span>{shot.duration}s</span><span className={ready ? "is-ready" : ""}>{ready ? "Ready" : "Empty"}</span></div>
     </div>
     {!!shot.previsFrames?.length && <div className="grid grid-cols-3 gap-1 border-t border-border p-2">{shot.previsFrames.map((url, i) => <img key={i} src={url} alt={`${shot.title} previs ${i + 1}`} className="aspect-video w-full rounded object-cover" />)}</div>}
     <Handle type="source" position={Position.Right} aria-label={`Output ${shot.title}`} />

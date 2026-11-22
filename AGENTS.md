@@ -39,7 +39,8 @@
 - StudioModeDock owns visual mode navigation and only changes GuyStudio mode; keeping editor state in GuyStudio prevents previews from resetting the editing session.
 - Free notebook motion setup must run a hardware-only preflight before credentials or model downloads; match the existing MimicMotion setup limits and never combine separate GPUs' memory or treat hardware readiness as render proof.
 - Editor conversation caches are keyed by account and GUI session, with full messages also in the existing session document; this prevents cross-project chat mixing.
-- Kie driving-video requests dispatch to motion control, never image-to-video, and reject unsupported depth or ending frames; this prevents silent loss of reference inputs.
+- Kie driving-video requests dispatch to motion control, never image-to-video, and reject unsupported depth or ending frames; the only prompt-only motion choice (MiniMax) is labelled as ignoring the video and never receives it, so reference inputs are never silently lost.
+- Perform Anywhere ends with the shared LipSyncStudioEmbed from the Lip Sync Studio, not a separate finishing form, so both surfaces keep the same engines and pricing.
 - Admin accounts (user_roles admin) bypass Aura charges inside the reserve/release/deduct database functions, so every generation path is free for admins without per-feature checks.
 - Passkey (Face ID) origins list Aurora's Lovable hosts explicitly in webauthn-origins; passkeys bind to the exact host, so a missing host silently breaks Face ID sign-in there.
 - Non-public /api/* server routes call requireApiUser (api-auth.server); the browser fetch wrapper in src/lib/api-fetch-auth.ts attaches the bearer token automatically, so new routes stay protected without per-caller changes.

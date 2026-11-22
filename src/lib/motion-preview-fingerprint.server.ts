@@ -26,6 +26,9 @@ type MotionFingerprintInput = {
   drivingVideoUrl: string;
   prompt?: string | null;
   params?: MotionParams | null;
+  /** A preview approved with one model/resolution must not unlock a different full render. */
+  motionModel?: string | null;
+  resolution?: string | null;
 };
 
 type PerformanceReskinFingerprintInput = {
@@ -96,6 +99,9 @@ export function motionInputFingerprint(input: MotionFingerprintInput): string {
     drivingVideoUrl: canonicalMotionMedia(input.drivingVideoUrl),
     prompt: input.prompt ?? "",
     params: canonicalParams(input.params),
+    // Only present when chosen, so fingerprints for the default render are unchanged.
+    ...(input.motionModel && input.motionModel !== "kling-2.6/motion-control" ? { motionModel: input.motionModel } : {}),
+    ...(input.resolution && input.resolution !== "720p" ? { resolution: input.resolution } : {}),
   });
 }
 

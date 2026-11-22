@@ -64,7 +64,19 @@ export function LipSyncStudioPage() {
   );
 }
 
-function LipSyncModeSwitcher() {
+/** The complete Lip Sync Studio (single + batch), embeddable at the end of other workflows. */
+export function LipSyncStudioEmbed() {
+  return <section aria-label="Lip Sync Studio" className="relative">
+    <div className="relative z-10 px-6 md:px-12 pt-10 pb-2"><div className="max-w-5xl mx-auto">
+      <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-primary border border-primary/30 bg-primary/10 px-3 py-1 rounded-full"><Mic2 className="size-3" /> Finish · Lip Sync Studio</span>
+      <h2 className="mt-3 text-2xl md:text-4xl font-semibold tracking-tight">Swap in your song. <span className="aurora-gradient-text">Re-sync the lips.</span></h2>
+      <p className="mt-2 text-sm text-muted-foreground">Optional. Use your Genjutsu render or any finished performance with the song you want to promote.</p>
+    </div></div>
+    <LipSyncModeSwitcher embedded />
+  </section>;
+}
+
+function LipSyncModeSwitcher({ embedded = false }: { embedded?: boolean } = {}) {
   const [mode, setMode] = useState<"single" | "batch">("single");
   return (
     <>
@@ -86,12 +98,12 @@ function LipSyncModeSwitcher() {
           ))}
         </div>
       </section>
-      {mode === "single" ? <LipSyncForm /> : <BatchLipSyncForm />}
+      {mode === "single" ? <LipSyncForm embedded={embedded} /> : <BatchLipSyncForm />}
     </>
   );
 }
 
-function LipSyncForm() {
+function LipSyncForm({ embedded = false }: { embedded?: boolean } = {}) {
   const { user } = useAuth();
   const runLipsync = useServerFn(startLipsync);
 
@@ -165,6 +177,7 @@ function LipSyncForm() {
       setActiveExampleId(p.id);
     }
     if (!hasDismissedTour()) {
+      if (embedded) return;
       const t = setTimeout(() => setShowTour(true), 800);
       return () => clearTimeout(t);
     }

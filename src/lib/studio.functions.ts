@@ -890,6 +890,8 @@ const MotionTransferSchema = z.object({
   params: MotionParamsSchema,
   /** Kling output resolution; 1080p is billed at the provider's higher rate. */
   resolution: z.enum(["720p", "1080p"]).optional(),
+  /** Motion model chosen in Perform Anywhere; defaults to Kling 2.6 Motion Control. */
+  motionModel: z.enum(["kling-2.6/motion-control", "bytedance/seedance-2-mini", "byteplus/seedance-2.5", "wan/2-2-animate-move", "hailuo/2-3-image-to-video-pro"]).optional(),
   /** Preview-confirm gate: a succeeded preview's id unlocks the full render. */
   confirmPreviewId: z.string().uuid().optional().nullable(),
 }).refine(
@@ -1150,6 +1152,7 @@ export const generateMimicMotion = createServerFn({ method: "POST" })
         motionType: data.params?.motionType,
         duration: gated.previewPass ? 4 : 5,
         resolution: data.resolution ?? "720p",
+        model: data.motionModel,
       });
       if (!r.ok) {
         await refundCredits(userId, gated.previewPass ? Math.max(1, Math.ceil(fullCost * 0.5)) : fullCost, out.generationId);

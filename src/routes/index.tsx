@@ -34,7 +34,9 @@ function ProofReelPlayer() {
   const [soundOn, setSoundOn] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [ratio, setRatio] = useState(9 / 16);
+  // One shared frame shape so every reel card is the same size; taller clips fit inside it.
+  const ratio = 1382 / 1080;
+  const [clipRatio, setClipRatio] = useState(ratio);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const next = () => { setPlaying(false); setIndex(i => (i + 1) % PROOF_REELS.length); };
@@ -68,13 +70,13 @@ function ProofReelPlayer() {
   };
 
   return <div ref={containerRef} className="relative mx-auto overflow-hidden rounded-3xl border border-white/10 bg-[#09070f] shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)]" style={{ width: `min(100%, max(320px, calc(72vh * ${ratio})))` }}>
-    {/* The frame takes each clip's own shape, so the video fills it edge to edge. */}
     <div className="relative w-full overflow-hidden bg-black" style={{ aspectRatio: String(ratio) }}>
+      {clipRatio < ratio - 0.05 && <video key={`${PROOF_REELS[index].src}-fill`} src={PROOF_REELS[index].src} autoPlay muted loop playsInline aria-hidden tabIndex={-1} className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />}
       <video key={PROOF_REELS[index].src} ref={videoRef} src={PROOF_REELS[index].src}
         autoPlay muted playsInline preload="auto" disablePictureInPicture
-        onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight); }}
+        onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setClipRatio(v.videoWidth / v.videoHeight); }}
         onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        className="absolute inset-0 h-full w-full object-cover" aria-label={PROOF_REELS[index].label} />
+        className={`absolute inset-0 h-full w-full ${clipRatio < ratio - 0.05 ? "object-contain" : "object-cover"}`} aria-label={PROOF_REELS[index].label} />
       {!playing && <button type="button" onClick={() => { void videoRef.current?.play().then(() => setPlaying(true)).catch(() => {}); }}
         className="absolute inset-0 z-10 grid place-items-center bg-black/15 text-white" aria-label="Play showcase video">
         <span className="rounded-full bg-black/60 px-6 py-4 text-lg font-semibold backdrop-blur-sm">▶ Play</span>

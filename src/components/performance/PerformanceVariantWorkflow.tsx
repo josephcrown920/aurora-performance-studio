@@ -30,12 +30,12 @@ import {
 import { GenjutsuSheet, GenjutsuStep } from "@/components/performance/GenjutsuSheet";
 import { WorkflowVisualGuide } from "@/components/performance/WorkflowVisualGuide";
 import { computeCost } from "@/lib/pricing";
-import { motionCostFor } from "@/lib/kie-payloads";
+import { motionCostFor, MOTION_MODEL_OPTIONS, motionModelSchema } from "@/lib/kie-payloads";
 import joshPortrait from "@/assets/nba-josh/portrait.jpg.asset.json";
 import { SoulPicker } from "@/components/soul/SoulPicker";
 import { EnvironmentPickerDialog } from "@/components/performance/EnvironmentPicker";
 import { PERFORM_ENVIRONMENTS, GRWM_ENVIRONMENTS, LUXURY_INTERIORS, absoluteUrl } from "@/lib/environment-presets";
-import { GenjutsuFinishing } from "@/components/performance/GenjutsuFinishing";
+import { LipSyncStudioEmbed } from "@/components/lipsync/LipSyncStudio";
 import type { GenjutsuSource } from "@/lib/genjutsu-source";
 
 function initial(kind: PerformanceVariantKind, mode: "colors" | "anywhere"): PerformanceVariantPayload {
@@ -217,6 +217,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
           prompt: `${draft.motionDirections[presetId] ?? "Faithfully preserve the recorded performance."} Context: ${settings}`,
           params: { motionType: "faithful", cameraMovement: "static" },
           resolution: draft.settings.resolution === "1080p" ? "1080p" : "720p",
+          motionModel: motionModelSchema.catch("kling-2.6/motion-control").parse(draft.settings.motionModel),
           confirmPreviewId: confirmedPreviewId,
         } }),
       };
@@ -323,7 +324,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
       </section>
       <section className="luxury-stage" aria-label="Seated performance"><p className="text-xs text-primary">02 / YOUR PERFORMANCE</p><h2 className="mt-2 text-2xl font-bold">Same seat. Your real movement.</h2><div className="mt-5 grid gap-4 md:grid-cols-2"><div className="luxury-take">{takeUrl ? <video src={takeUrl} controls playsInline className="max-h-80 w-full" /> : <Video className="size-10 text-muted-foreground" />}<Button variant="outline" disabled={!ready} onClick={() => fileRefs.current["take"]?.click()}><Upload className="size-4" />{takeUrl ? "Replace performance" : "Upload performance"}</Button><input ref={(node) => { fileRefs.current["take"] = node; }} aria-label="Upload seated performance" hidden type="file" accept="video/*" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadTake(file).catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); }} /></div><div className="flex items-center"><p className="text-sm text-muted-foreground">Match the approved scene’s seated pose and camera angle. Keep your face and hands visible.</p></div></div></section>
       <section className="luxury-stage" aria-label="Luxury motion render"><p className="text-xs text-primary">03 / MOTION → FINAL</p><h2 className="mt-2 mb-5 text-2xl font-bold">Bring the scene to life.</h2>{draft.base ? <PlateCard label="Luxury performance" plate={draft.base} motion={draft.motions.find((item) => item.presetId === "base")} generations={generations.data?.items ?? []} busy={motionMutation.isPending || !draft.phoneVideoUrl} onApprove={() => setDraft((d) => ({ ...d, base: d.base && { ...d.base, approved: true } }))} onAnimate={() => motionMutation.mutate("base")} /> : <p className="text-sm text-muted-foreground">Your approved scene and performance will appear here.</p>}</section>
-      <GenjutsuFinishing videoUrl={finalUrl} audioUrl={draft.audioUrl} onAudio={(file) => upload(file, "promotional-song", "audio")} />
+      <LipSyncStudioEmbed />
       <EnvironmentPickerDialog open={pickerSlot === "interior"} onOpenChange={(open) => { if (!open) setPickerSlot(null); }} presets={LUXURY_INTERIORS} selectedId={pickedIds["interior"] ?? null} onUpload={() => { setPickerSlot(null); fileRefs.current["interior"]?.click(); }} onPick={(preset) => { setPickerSlot(null); setPickedIds((d) => ({ ...d, interior: preset.id })); setDraft((d) => ({ ...d, settings: { ...d.settings, interior: preset.prompt } })); setReferenceBusy(true); void usePresetImage("interior", preset.image).catch((error) => toast.error(error instanceof Error ? error.message : "Could not load interior")).finally(() => setReferenceBusy(false)); }} />
     </div>;
   }
@@ -339,6 +340,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
     const filledExtras = extras.filter((r) => draft.references[r.id]);
     const freeExtras = extras.filter((r) => !draft.references[r.id]);
     const resolution = draft.settings.resolution === "1080p" ? "1080p" : "720p";
+    const motionModel = motionModelSchema.catch("kling-2.6/motion-control").parse(draft.settings.motionModel);
     const sceneCost = computeCost({ features: ["image"] }).total;
     const previewCost = Math.max(1, Math.ceil(motionCostFor(computeCost({ features: ["motion"] }).total, resolution) * 0.5));
     const missing = requiredIds.filter((id) => !draft.references[id]).map((id) => labels[id]?.[0] ?? id);
@@ -416,6 +418,14 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
             <div className="gj-chips" role="radiogroup" aria-label="Video resolution">
               {(["720p", "1080p"] as const).map((r) => <Button key={r} type="button" size="sm" role="radio" aria-checked={resolution === r} variant={resolution === r ? "default" : "outline"} onClick={() => setSetting("resolution", r)}>{r}{r === "1080p" ? " · HD" : ""}</Button>)}
             </div>
+            {resolution === "1080p" && motionModel !== "kling-2.6/motion-control" && <p className="mt-2 text-xs text-muted-foreground">1080p applies to Kling 2.6; this model renders at its own resolution.</p>}
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold">Motion model</p>
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Motion model">
+              {MOTION_MODEL_OPTIONS.map((m) => <button key={m.id} type="button" role="radio" aria-checked={motionModel === m.id} onClick={() => setSetting("motionModel", m.id)} className={`rounded-xl border p-3 text-left transition-colors ${motionModel === m.id ? "border-primary bg-primary/10" : "border-border hover:bg-muted"}`}><strong className="block text-sm">{m.label}</strong><small className={`text-xs ${m.usesVideo ? "text-muted-foreground" : "text-destructive"}`}>{m.note}</small></button>)}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">OmniHuman (sings to your song) is in the Lip Sync step below.</p>
           </div>
           {kind === "build_scene" && <details className="gj-details"><summary>Extra camera angles ({draft.selectedAngles.length} selected)</summary>
             <div className="mt-2 flex flex-wrap gap-2">{REANGLE_PRESETS.map((preset) => <Button key={preset.id} type="button" size="sm" variant={draft.selectedAngles.includes(preset.id) ? "default" : "outline"} onClick={() => setDraft((d) => ({ ...d, selectedAngles: d.selectedAngles.includes(preset.id) ? (d.selectedAngles.length > 3 ? d.selectedAngles.filter((id) => id !== preset.id) : d.selectedAngles) : d.selectedAngles.length < 5 ? [...d.selectedAngles, preset.id] : d.selectedAngles }))}>{preset.label}</Button>)}</div>
@@ -442,7 +452,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
           })}
         </GenjutsuStep>}
 
-        <GenjutsuFinishing videoUrl={finalUrl} audioUrl={draft.audioUrl} onAudio={(file) => upload(file, "promotional-song", "audio")} />
+        <LipSyncStudioEmbed />
         <EnvironmentPickerDialog open={pickerSlot !== null} onOpenChange={(v) => { if (!v) setPickerSlot(null); }}
           presets={pickerSlot === "interior" ? LUXURY_INTERIORS : environments}
           selectedId={pickerSlot === "interior" ? pickedIds.interior ?? null : envId}

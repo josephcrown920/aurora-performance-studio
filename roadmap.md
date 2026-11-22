@@ -1,9 +1,8 @@
-- [ ] Perform Anywhere create panel: references on top (multiple), swap modes, prompt, 720p/1080p, Generate button; remove recording-reference photos; videos fill their boxes.
-- [ ] Imagine studio: fill empty state with tool cards and real Aurora examples.
-- [ ] Save the two-way Auroraglobal sync workflow.
-- [ ] Canvas: match the FlowAurora canvas look (FlowAurora project not accessible from this workspace — rebuild from what's here).
-- [ ] Sidebar: show Lyrics Studio and other premium tools.
-- [ ] Account settings: show remaining Aura and a Buy / top up Aura button.
+- [x] Perform Anywhere create panel: references on top (multiple), swap modes, prompt, 720p/1080p, Generate button; remove recording-reference photos; videos fill their boxes.
+- [x] Imagine studio: fill empty state with tool cards and real Aurora examples.
+- [x] Save the two-way Auroraglobal sync workflow.
+- [x] Sidebar: show Lyrics Studio and other premium tools.
+- [x] Account settings: show remaining Aura and a Buy / top up Aura button.
 - [x] Run direct inference.sh samples for TikTok30 (30 shots), generic image/video, multi-angle, lip sync, image face-swap, Scene Builder, GRWM, Colors and local lyric video; observed balance reduction $0.25115. Identity/target fidelity failures recorded; no Seedream/Seedance calls.
 - [ ] Verify these outputs through authenticated Aurora workflows; specialized flows lack matching inference.sh adapters/workers. Video face swap is blocked by its excluded Seedance path; GRWM/Colors motion and in-app lyric rendering remain untested.
 - [x] Preserve original PureMix v4 engine and source screens from GitHub commit 791acde; master December locally with the unchanged engine. Stereo 24-bit WAV measured -14 LUFS; no inference spending.
@@ -180,3 +179,10 @@
 - [x] Link the live Paystack connector and verify its app credentials with a read-only bank lookup; no charge made.
 - [ ] Verify customer Paystack checkout and Aura fulfilment end-to-end; credential success alone is not payment proof.
 - [ ] Enable requested crypto checkout alongside Paystack; blocked on NOWPayments merchant credentials and callback verification. Stripe remains excluded.
+- [x] Perform Anywhere ending uses the actual LipSyncStudio (same as /lipsync)
+- [ ] Canvas must match the real FlowAurora design — blocked: waiting for FlowAurora access or screenshots
+- [x] Perform Anywhere motion model picker: Kling 2.6, Seedance 2.0 Mini, Seedance 2.5, Wan 2.2, MiniMax Hailuo (OmniHuman in Lip Sync); Seedance 2.5 Flash motion ID unconfirmed
+- [x] Homepage showcase: first video card matches the other two
+- [ ] Sign-in must be remembered between visits — blocked: waiting on where it happens (Lovable app, Safari, home screen, Android)
+
+- [ ] 70 site photos/videos point to files stored in other Lovable projects and fail to load (logo restored); needs the original files re-uploaded

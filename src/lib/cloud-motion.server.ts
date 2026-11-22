@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { buildKiePerformanceInput, kiePerformanceModelSchema, type KiePerformanceModel, type MotionResolution } from "./kie-payloads";
+import { buildKiePerformanceInput, buildKieHailuoInput, kiePerformanceModelSchema, motionModelSchema, type MotionModel, type MotionResolution } from "./kie-payloads";
 
 /**
  * Cloud motion fallback: when no self-hosted motion worker is online, render the
@@ -13,7 +13,7 @@ export type CloudMotionInput = {
   cameraMovement?: string | null;
   motionType?: "faithful" | "expressive" | "subtle" | "exaggerated" | null;
   duration?: number;
-  model?: KiePerformanceModel;
+  model?: MotionModel;
   resolution?: MotionResolution;
 };
 
@@ -27,12 +27,29 @@ export async function renderMotionOnCloud(
   jobId: string,
   input: CloudMotionInput,
 ): Promise<{ ok: true; provider: string; videoUrl: string } | { ok: false; error: string }> {
-  const model = kiePerformanceModelSchema.parse(input.model ?? "kling-2.6/motion-control");
+  const model = motionModelSchema.parse(input.model ?? "kling-2.6/motion-control");
   await supabaseAdmin.from("jobs").update({ status: "running" } as never).eq("id", jobId);
   await supabaseAdmin.from("generations").update({ model } as never).eq("id", generationId).eq("user_id", userId);
     try {
-      const { runKieTask } = await import("./kie.server");
-      const remote = await runKieTask(model, buildKiePerformanceInput(model, input.imageUrl, input.drivingVideoUrl, input.prompt, input.duration, input.resolution), 10 * 60_000);
+      let remote: string;
+      if (model === "byteplus/seedance-2.5") {
+        // Native Seedance 2.5: the plate is the identity reference, the recording the movement reference.
+        const { bytePlusVideo } = await import("./byteplus.server");
+        remote = await bytePlusVideo({
+          model: "seedance-2.5",
+          prompt: input.prompt?.trim() || "Use image 1 as the character identity and video 1 as the performance movement reference. Keep the same person and outfit.",
+          imageUrls: [input.imageUrl], videoUrl: input.drivingVideoUrl,
+          duration: Math.max(4, Math.min(15, Math.round(input.duration ?? 5))), resolution: "720p", aspectRatio: "adaptive",
+        });
+      } else if (model === "hailuo/2-3-image-to-video-pro") {
+        // Prompt-only animation of the approved scene; the driving video is deliberately not sent.
+        const { runKieTask } = await import("./kie.server");
+        remote = await runKieTask(model, buildKieHailuoInput(input.imageUrl, input.prompt, input.duration), 10 * 60_000);
+      } else {
+        const kieModel = kiePerformanceModelSchema.parse(model);
+        const { runKieTask } = await import("./kie.server");
+        remote = await runKieTask(kieModel, buildKiePerformanceInput(kieModel, input.imageUrl, input.drivingVideoUrl, input.prompt, input.duration, input.resolution), 10 * 60_000);
+      }
       let finalUrl: string;
         const res = await fetch(remote);
         if (!res.ok) throw new Error("The generated video could not be downloaded for private storage");
