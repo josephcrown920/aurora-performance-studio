@@ -1,29 +1,35 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Image as ImageIcon, Film, Move, Mic, Scissors, Upload, X, Loader2, Download, Sparkles, ArrowLeft } from "lucide-react";
+import { Image as ImageIcon, Film, Move, Mic, Scissors, Paperclip, X, Loader2, Download, ArrowUp, Trash2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { kieImage, kieVideo, kieMotion, kieLipSync } from "@/lib/kie-client";
 import { putEditorHandoff } from "@/lib/genjutsu-handoff";
 
 type Tool = "image" | "video" | "motion" | "lipsync";
-type Item = { id: string; tool: Tool; prompt: string; url?: string; status: "running" | "done" | "failed"; error?: string; at: number };
+type Item = { id: string; tool: Tool; prompt: string; url?: string; status: "running" | "done" | "failed"; error?: string; at: number; aspect: string };
 
 const TOOLS: { id: Tool; label: string; icon: typeof ImageIcon; hint: string }[] = [
-  { id: "image", label: "Image", icon: ImageIcon, hint: "Describe an image…" },
-  { id: "video", label: "Video", icon: Film, hint: "Describe a shot — add a photo to animate it" },
-  { id: "motion", label: "Motion", icon: Move, hint: "Photo + driving video: your moves on any character" },
-  { id: "lipsync", label: "Lip sync", icon: Mic, hint: "Photo + song: make it perform your verse" },
+  { id: "image", label: "Image", icon: ImageIcon, hint: "Imagine anything…" },
+  { id: "video", label: "Video", icon: Film, hint: "Describe a shot — attach a photo to animate it" },
+  { id: "motion", label: "Motion", icon: Move, hint: "Attach your photo and a dance clip" },
+  { id: "lipsync", label: "Lip sync", icon: Mic, hint: "Attach your photo and your song" },
 ];
-const VIDEO_MODELS = [["kling-2.6/text-to-video", "Kling 2.6"], ["grok-imagine/text-to-video", "Grok Imagine"], ["bytedance/seedance-2-mini", "Seedance 2.0 Mini"]] as const;
+const VIDEO_MODELS = [
+  ["grok-imagine/text-to-video", "Grok Imagine"],
+  ["kling-2.6/text-to-video", "Kling 2.6"],
+  ["bytedance/seedance-2-mini", "Seedance 2.0 Mini"],
+  ["wan/2-6-text-to-video", "Wan 2.6"],
+] as const;
+const ASPECTS = ["9:16", "1:1", "16:9"];
 const KEY = "aurora:krea-feed";
 const IDEAS: Record<Tool, string[]> = {
-  image: ["Rapper in a red puffer jacket on a Lagos rooftop at golden hour, 35mm film", "Neon-lit studio portrait, chrome jewellery, cinematic rim light", "Album cover: lone figure in desert, painterly 3D style"],
-  video: ["Slow dolly-in on artist singing in a rain-soaked street at night", "Drone orbit around a performer on a yacht at sunset", "Handheld close-up, artist laughing backstage, warm film grain"],
-  motion: ["Keep my face and outfit, calm natural movement", "Same dance, smooth camera, studio lighting"],
-  lipsync: ["Calm, accurate lip sync with subtle head movement", "Emotional delivery, close-up, natural mouth shapes"],
+  image: ["Rapper in a red puffer on a Lagos rooftop at golden hour, 35mm film", "Neon studio portrait, chrome jewellery, cinematic rim light", "Album cover: lone figure in a desert, painterly 3D"],
+  video: ["Slow dolly-in on an artist singing in a rain-soaked street at night", "Drone orbit around a performer on a yacht at sunset", "Handheld close-up, artist laughing backstage, warm film grain"],
+  motion: ["Keep my face and outfit, smooth natural movement", "Same dance, steady camera, studio lighting"],
+  lipsync: ["Accurate lip sync with subtle head movement", "Emotional delivery, close-up, natural mouth shapes"],
 };
+const aspectClass = (a: string) => (a === "16:9" ? "aspect-video" : a === "1:1" ? "aspect-square" : "aspect-[9/16]");
 
 export function KreaStudio() {
   const { user } = useAuth();
@@ -34,18 +40,21 @@ export function KreaStudio() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [media, setMedia] = useState<File | null>(null);
   const [feed, setFeed] = useState<Item[]>([]);
+  const [open, setOpen] = useState<Item | null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const mediaRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { try { setFeed((JSON.parse(localStorage.getItem(KEY) || "[]") as Item[]).filter((i) => i.status === "done")); } catch { /* empty */ } }, []);
+  useEffect(() => { try { setFeed((JSON.parse(localStorage.getItem(KEY) || "[]") as Item[]).filter((i) => i.status === "done").map((i) => ({ ...i, aspect: i.aspect ?? "9:16" }))); } catch { /* empty */ } }, []);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(feed.filter((i) => i.status === "done").slice(0, 60))); }, [feed]);
 
-  const needsPhoto = tool === "motion" || tool === "lipsync";
-  const canRun = !!user && (needsPhoto ? !!photo && !!media : prompt.trim().length > 2);
+  const needsMedia = tool === "motion" || tool === "lipsync";
+  const canRun = !!user && (needsMedia ? !!photo && !!media : prompt.trim().length > 2);
+  const current = TOOLS.find((t) => t.id === tool)!;
 
   async function run() {
+    if (!user) { window.location.assign("/auth"); return; }
     if (!canRun) return;
-    const item: Item = { id: crypto.randomUUID(), tool, prompt: prompt.trim() || TOOLS.find((t) => t.id === tool)!.label, status: "running", at: Date.now() };
+    const item: Item = { id: crypto.randomUUID(), tool, prompt: prompt.trim() || current.label, status: "running", at: Date.now(), aspect: needsMedia ? "9:16" : aspect };
     setFeed((f) => [item, ...f]);
     const patch = (p: Partial<Item>) => setFeed((f) => f.map((i) => (i.id === item.id ? { ...i, ...p } : i)));
     try {
@@ -66,62 +75,84 @@ export function KreaStudio() {
     window.location.assign("/studio?mode=edit");
   }
 
-  const isVideo = (i: Item) => i.tool !== "image";
-  return <div className="krea flex min-h-screen bg-background text-foreground">
-    <aside className="fixed inset-y-0 left-0 z-20 hidden w-16 flex-col items-center gap-2 border-r border-border bg-card/60 py-4 backdrop-blur md:flex">
-      <Link to="/" aria-label="Home" className="mb-4 text-muted-foreground"><ArrowLeft size={18} /></Link>
-      {TOOLS.map((t) => <button key={t.id} onClick={() => setTool(t.id)} aria-label={t.label} title={t.label}
-        className={`flex h-11 w-11 flex-col items-center justify-center rounded-xl text-[9px] ${tool === t.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}><t.icon size={18} />{t.label}</button>)}
-      <Link to="/studio" search={{ mode: "edit" }} aria-label="Editor" title="Editor" className="mt-auto flex h-11 w-11 flex-col items-center justify-center rounded-xl text-[9px] text-muted-foreground hover:bg-muted"><Scissors size={18} />Edit</Link>
-    </aside>
+  const pill = (on: boolean) => `inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition ${on ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
+  const empty = feed.length === 0;
 
-    <main className="w-full pb-56 md:pl-16">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background/80 px-4 py-3 backdrop-blur">
-        <Sparkles size={16} className="text-primary" /><strong className="tracking-widest text-sm">AURORA STUDIO</strong>
-        <nav className="ml-auto flex gap-1 md:hidden">{TOOLS.map((t) => <Button key={t.id} size="sm" variant={tool === t.id ? "default" : "ghost"} onClick={() => setTool(t.id)}>{t.label}</Button>)}</nav>
-      </header>
-      {feed.length === 0 ? <div className="mx-auto mt-24 max-w-md px-6 text-center">
-        <h1 className="text-3xl font-bold">What are we making?</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Pick a tool, type a prompt and your results stack up here. Send any result straight to the video editor.</p>
-        <div className="mt-8 grid grid-cols-2 gap-3 text-left">
-          {TOOLS.map((t) => <button key={t.id} onClick={() => setTool(t.id)} className={`rounded-2xl border p-4 transition ${tool === t.id ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/50"}`}>
-            <t.icon size={20} className="text-primary" /><div className="mt-3 text-sm font-semibold">{t.label}</div><div className="mt-1 text-[11px] leading-snug text-muted-foreground">{t.hint}</div>
-          </button>)}
-        </div>
-        <div className="mt-6 text-left"><div className="mb-2 text-xs uppercase tracking-widest text-muted-foreground">Try a prompt</div>
-          <div className="flex flex-col gap-2">{IDEAS[tool].map((idea) => <button key={idea} onClick={() => setPrompt(idea)} className="rounded-xl border border-border bg-card/60 px-3 py-2 text-left text-xs text-foreground hover:border-primary/50">{idea}</button>)}</div>
-        </div>
-      </div> : <section className="columns-2 gap-3 p-3 md:columns-3 xl:columns-4">
-        {feed.map((i) => <figure key={i.id} className="group relative mb-3 break-inside-avoid overflow-hidden rounded-xl border border-border bg-card">
-          {i.status === "running" ? <div className="flex aspect-[9/16] items-center justify-center bg-muted/40 animate-pulse"><Loader2 className="animate-spin text-primary" /></div>
+  const composer = <div className="w-full rounded-[28px] border border-border bg-card/90 p-2 shadow-2xl backdrop-blur-xl">
+    {(photo || media) && <div className="flex flex-wrap gap-2 px-3 pt-2">
+      {photo && <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs"><ImageIcon size={12} />{photo.name.slice(0, 22)}<button aria-label="Remove photo" onClick={() => setPhoto(null)}><X size={12} /></button></span>}
+      {media && <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs">{tool === "motion" ? <Film size={12} /> : <Mic size={12} />}{media.name.slice(0, 22)}<button aria-label="Remove file" onClick={() => setMedia(null)}><X size={12} /></button></span>}
+    </div>}
+    <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={empty ? 3 : 2} placeholder={current.hint}
+      onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void run(); } }}
+      className="w-full resize-none bg-transparent px-4 pt-3 text-base outline-none placeholder:text-muted-foreground" />
+    <div className="flex flex-wrap items-center gap-1 px-2 pb-1">
+      <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+      <button onClick={() => photoRef.current?.click()} aria-label="Attach photo" title="Attach photo" className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><Paperclip size={17} /></button>
+      {needsMedia && <>
+        <input ref={mediaRef} type="file" accept={tool === "motion" ? "video/*" : "audio/*"} hidden onChange={(e) => setMedia(e.target.files?.[0] ?? null)} />
+        <button onClick={() => mediaRef.current?.click()} className={pill(!!media)}>{tool === "motion" ? <Film size={13} /> : <Mic size={13} />}{tool === "motion" ? "Dance clip" : "Song"}</button>
+        {!photo && <button onClick={() => photoRef.current?.click()} className={pill(false)}><ImageIcon size={13} />Your photo</button>}
+      </>}
+      {(tool === "image" || tool === "video") && <div className="flex rounded-full bg-muted/60 p-0.5">{ASPECTS.map((a) => <button key={a} onClick={() => setAspect(a)} className={`h-8 rounded-full px-3 text-[11px] font-semibold ${aspect === a ? "bg-background text-foreground shadow" : "text-muted-foreground"}`}>{a}</button>)}</div>}
+      {tool === "video" && <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Video model" className="h-9 rounded-full border-0 bg-muted/60 px-3 text-xs font-medium outline-none">{VIDEO_MODELS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>}
+      <button onClick={() => void run()} disabled={!!user && !canRun} aria-label="Generate"
+        className="ml-auto grid size-10 place-items-center rounded-full bg-foreground text-background transition disabled:opacity-30">
+        <ArrowUp size={18} />
+      </button>
+    </div>
+  </div>;
+
+  const modes = <div className="flex items-center gap-1 rounded-full border border-border bg-card/70 p-1 backdrop-blur">
+    {TOOLS.map((t) => <button key={t.id} onClick={() => setTool(t.id)} className={pill(tool === t.id)}><t.icon size={14} />{t.label}</button>)}
+  </div>;
+
+  return <div className="relative min-h-screen bg-background text-foreground">
+    <div aria-hidden className="pointer-events-none fixed inset-0 opacity-60" style={{ background: "radial-gradient(60% 40% at 50% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%)" }} />
+    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border/60 bg-background/70 px-4 py-3 backdrop-blur-xl">
+      <span className="flex items-center gap-2 text-sm font-semibold tracking-tight"><Sparkles size={15} className="text-primary" />Aurora Imagine</span>
+      <div className="ml-auto flex items-center gap-1">
+        {feed.length > 0 && <button onClick={() => setFeed([])} className={pill(false)}><Trash2 size={13} />Clear</button>}
+        <Link to="/studio" search={{ mode: "edit" }} className={pill(false)}><Scissors size={13} />Editor</Link>
+      </div>
+    </header>
+
+    {empty ? <main className="relative mx-auto flex min-h-[calc(100vh-60px)] max-w-3xl flex-col items-center justify-center gap-6 px-4 pb-24">
+      <h1 className="text-center text-5xl font-semibold tracking-tight md:text-6xl">Imagine</h1>
+      <p className="-mt-3 text-center text-sm text-muted-foreground">Images, video, motion and lip sync — one prompt away.</p>
+      <div className="max-w-full overflow-x-auto">{modes}</div>
+      {composer}
+      <div className="flex flex-wrap justify-center gap-2">{IDEAS[tool].map((idea) => <button key={idea} onClick={() => setPrompt(idea)} className="rounded-full border border-border bg-card/50 px-3.5 py-1.5 text-xs text-muted-foreground hover:border-foreground/40 hover:text-foreground">{idea}</button>)}</div>
+    </main> : <>
+      <main className="relative columns-2 gap-2 p-2 pb-64 md:columns-3 xl:columns-5">
+        {feed.map((i) => <figure key={i.id} className="group relative mb-2 break-inside-avoid overflow-hidden rounded-2xl bg-card">
+          {i.status === "running" ? <div className={`${aspectClass(i.aspect)} flex flex-col items-center justify-center gap-2 bg-muted/40 animate-pulse`}><Loader2 className="animate-spin text-primary" /><span className="text-[11px] text-muted-foreground">Imagining…</span></div>
             : i.status === "failed" ? <div className="flex aspect-square items-center justify-center p-4 text-center text-xs text-destructive">{i.error}</div>
-            : isVideo(i) ? <video src={i.url} controls playsInline loop className="w-full" /> : <img src={i.url} alt={i.prompt} loading="lazy" className="w-full" />}
-          <figcaption className="flex items-center gap-1 p-2 text-[11px] text-muted-foreground">
-            <span className="line-clamp-1 flex-1">{i.prompt}</span>
-            {i.url && <><a href={i.url} target="_blank" rel="noreferrer" aria-label="Download"><Download size={13} /></a>
-              <button onClick={() => toEditor(i)} aria-label="Open in editor"><Scissors size={13} /></button></>}
-            <button onClick={() => setFeed((f) => f.filter((x) => x.id !== i.id))} aria-label="Remove"><X size={13} /></button>
+            : <button onClick={() => setOpen(i)} className="block w-full">{i.tool === "image" ? <img src={i.url} alt={i.prompt} loading="lazy" className="w-full" /> : <video src={i.url} muted loop playsInline autoPlay className="w-full" />}</button>}
+          <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-1 bg-gradient-to-t from-background/90 to-transparent p-2 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100">
+            <span className="line-clamp-2 flex-1 text-[11px]">{i.prompt}</span>
+            {i.url && <><a href={i.url} target="_blank" rel="noreferrer" aria-label="Download" className="grid size-7 place-items-center rounded-full bg-background/80"><Download size={13} /></a>
+              <button onClick={() => toEditor(i)} aria-label="Open in editor" className="grid size-7 place-items-center rounded-full bg-background/80"><Scissors size={13} /></button></>}
+            <button onClick={() => setFeed((f) => f.filter((x) => x.id !== i.id))} aria-label="Remove" className="grid size-7 place-items-center rounded-full bg-background/80"><X size={13} /></button>
           </figcaption>
         </figure>)}
-      </section>}
-    </main>
+      </main>
+      <div className="fixed inset-x-0 bottom-16 z-30 flex flex-col items-center gap-2 px-3 md:bottom-5">
+        <div className="max-w-full overflow-x-auto">{modes}</div>
+        <div className="w-full max-w-3xl">{composer}</div>
+      </div>
+    </>}
 
-    <div className="fixed inset-x-0 bottom-16 z-30 px-3 md:bottom-4 md:left-16">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur">
-        <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={2} placeholder={TOOLS.find((t) => t.id === tool)!.hint}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void run(); } }}
-          className="w-full resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
-          <Button size="sm" variant="outline" onClick={() => photoRef.current?.click()}><Upload size={13} />{photo ? photo.name.slice(0, 14) : needsPhoto ? "Photo *" : "Reference"}</Button>
-          {needsPhoto && <><input ref={mediaRef} type="file" accept={tool === "motion" ? "video/*" : "audio/*"} hidden onChange={(e) => setMedia(e.target.files?.[0] ?? null)} />
-            <Button size="sm" variant="outline" onClick={() => mediaRef.current?.click()}><Upload size={13} />{media ? media.name.slice(0, 14) : tool === "motion" ? "Driving video *" : "Song *"}</Button></>}
-          {(tool === "image" || tool === "video") && <select value={aspect} onChange={(e) => setAspect(e.target.value)} aria-label="Aspect ratio" className="h-8 rounded-md border border-border bg-background px-2 text-xs">{["9:16", "1:1", "16:9"].map((a) => <option key={a}>{a}</option>)}</select>}
-          {tool === "video" && <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model" className="h-8 rounded-md border border-border bg-background px-2 text-xs">{VIDEO_MODELS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>}
-          {photo && <button onClick={() => setPhoto(null)} aria-label="Clear photo" className="text-muted-foreground"><X size={14} /></button>}
-          <Button size="sm" className="ml-auto" disabled={!canRun} onClick={() => void run()}>{user ? "Generate" : "Sign in to generate"}</Button>
+    {open?.url && <div role="dialog" aria-label="Preview" className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur" onClick={() => setOpen(null)}>
+      <div className="flex max-h-full max-w-4xl flex-col gap-3" onClick={(e) => e.stopPropagation()}>
+        {open.tool === "image" ? <img src={open.url} alt={open.prompt} className="max-h-[75vh] rounded-2xl object-contain" /> : <video src={open.url} controls autoPlay playsInline className="max-h-[75vh] rounded-2xl" />}
+        <p className="text-sm text-muted-foreground">{open.prompt}</p>
+        <div className="flex gap-2">
+          <button onClick={() => toEditor(open)} className={pill(true)}><Scissors size={13} />Send to editor</button>
+          <a href={open.url} target="_blank" rel="noreferrer" className={pill(false)}><Download size={13} />Download</a>
+          <button onClick={() => setOpen(null)} className={`${pill(false)} ml-auto`}><X size={13} />Close</button>
         </div>
       </div>
-    </div>
+    </div>}
   </div>;
 }
