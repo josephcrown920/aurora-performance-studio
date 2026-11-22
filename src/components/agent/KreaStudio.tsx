@@ -118,6 +118,7 @@ export function KreaStudio() {
       <div className="max-w-full overflow-x-auto">{modes}</div>
       {composer}
       <div className="flex flex-wrap justify-center gap-2">{IDEAS[tool].map((idea) => <button key={idea} onClick={() => setPrompt(idea)} className="rounded-full border border-border bg-card/50 px-3.5 py-1.5 text-xs text-muted-foreground hover:border-foreground/40 hover:text-foreground">{idea}</button>)}</div>
+      <Link to="/templates" className="rounded-2xl border border-primary/30 bg-primary/10 px-5 py-3 text-sm font-medium text-primary backdrop-blur-xl">Explore Aurora effects & presets · 41 platform templates</Link>
     </main> : <>
       <main className="relative columns-2 gap-2 p-2 pb-64 md:columns-3 xl:columns-5">
         {feed.map((i) => <figure key={i.id} className="group relative mb-2 break-inside-avoid overflow-hidden rounded-2xl bg-card">
