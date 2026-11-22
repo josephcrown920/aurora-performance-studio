@@ -70,11 +70,11 @@ function ProofReelPlayer() {
     <div className="relative aspect-video w-full overflow-hidden bg-black">
       {/* Soft edge-to-edge fill preserves the original portrait framing without black bars. */}
       <video aria-hidden="true" tabIndex={-1} muted playsInline autoPlay loop
-        src={PROOF_REELS[index].src} className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-3xl opacity-50" />
+        src={PROOF_REELS[index].src} className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-3xl opacity-70" />
       <video key={PROOF_REELS[index].src} ref={videoRef} src={PROOF_REELS[index].src}
         autoPlay muted playsInline preload="auto" disablePictureInPicture
         onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        className="absolute inset-0 h-full w-full object-cover object-top" aria-label={PROOF_REELS[index].label} />
+        className="absolute inset-0 h-full w-full object-contain" aria-label={PROOF_REELS[index].label} />
       {!playing && <button type="button" onClick={() => { void videoRef.current?.play().then(() => setPlaying(true)).catch(() => {}); }}
         className="absolute inset-0 z-10 grid place-items-center bg-black/15 text-white" aria-label="Play showcase video">
         <span className="rounded-full bg-black/60 px-6 py-4 text-lg font-semibold backdrop-blur-sm">▶ Play</span>
