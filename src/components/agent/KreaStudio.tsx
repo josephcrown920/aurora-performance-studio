@@ -6,6 +6,18 @@ import { useAuth } from "@/hooks/use-auth";
 import { kieImage, kieVideo } from "@/lib/kie-client";
 import { putEditorHandoff } from "@/lib/genjutsu-handoff";
 import { STUDIO_TEMPLATES } from "@/lib/template-studio";
+import performClip from "@/assets/genjutsu/performance.mp4.asset.json";
+import performStill from "@/assets/genjutsu/performance.jpg.asset.json";
+import grwmMirror from "@/assets/genjutsu/grwm-mirror.webp.asset.json";
+import frameStill from "@/assets/genjutsu/frame.jpg.asset.json";
+import joshMic from "@/assets/josh/josh-moody-mic.jpg.asset.json";
+import joshNeon from "@/assets/josh/josh-neon-seated.png.asset.json";
+import joshStage from "@/assets/josh/josh-stage-shades.jpg.asset.json";
+import joshSpot from "@/assets/josh/josh-red-spotlights.jpg.asset.json";
+import joshYellow from "@/assets/josh/josh-yellow-mic.jpg.asset.json";
+import joshPink from "@/assets/josh/josh-pink-jersey.png.asset.json";
+import joshBlue from "@/assets/josh/josh-blue-orange.jpg.asset.json";
+import joshMagenta from "@/assets/josh/josh-magenta-cyc-v2.jpg.asset.json";
 
 type Tool = "image" | "video";
 type Item = { id: string; tool: Tool; prompt: string; url?: string; status: "running" | "done" | "failed"; error?: string; at: number; aspect: string };
@@ -26,6 +38,24 @@ const IDEAS: Record<Tool, string[]> = {
   image: ["Rapper in a red puffer on a Lagos rooftop at golden hour, 35mm film", "Neon studio portrait, chrome jewellery, cinematic rim light", "Album cover: lone figure in a desert, painterly 3D"],
   video: ["Slow dolly-in on an artist singing in a rain-soaked street at night", "Drone orbit around a performer on a yacht at sunset", "Handheld close-up, artist laughing backstage, warm film grain"],
 };
+// Aurora tools shown as visual entry points, each with real Aurora media.
+const TOOL_CARDS = [
+  { to: "/perform-anywhere", title: "Perform Anywhere", note: "Your moves, any world", video: performClip.url, poster: performStill.url },
+  { to: "/lipsync", title: "Lip Sync", note: "Make any face sing", image: joshMic.url },
+  { to: "/multiangle", title: "Multi-Angle Camera", note: "Every angle from one photo", image: joshStage.url },
+  { to: "/spin", title: "TikTok30", note: "30 posts from one idea", image: joshPink.url },
+  { to: "/grwm", title: "Get Ready With Me", note: "Mirror clip to styled scene", image: grwmMirror.url },
+  { to: "/layers", title: "Layers", note: "Compose & edit images", image: frameStill.url },
+] as const;
+const INSPIRATION: { image: string; tool: Tool; prompt: string }[] = [
+  { image: joshNeon.url, tool: "image", prompt: "Artist seated under neon tubes, chrome chain, cinematic magenta and cyan light, 35mm" },
+  { image: joshSpot.url, tool: "video", prompt: "Slow push-in on an artist under red stage spotlights, haze, shallow depth of field" },
+  { image: joshYellow.url, tool: "image", prompt: "Studio portrait at a vintage mic on a seamless yellow cyclorama, soft rim light" },
+  { image: joshBlue.url, tool: "image", prompt: "Bold blue and orange colour-block portrait, editorial fashion lighting" },
+  { image: joshMagenta.url, tool: "video", prompt: "Handheld orbit around a performer on a magenta cyclorama, music video energy" },
+  { image: joshMic.url, tool: "image", prompt: "Moody low-key portrait at a hanging studio microphone, single hard key light" },
+];
+
 const aspectClass = (a: string) => (a === "16:9" ? "aspect-video" : a === "1:1" ? "aspect-square" : "aspect-[9/16]");
 
 export function KreaStudio() {
@@ -35,10 +65,8 @@ export function KreaStudio() {
   const [aspect, setAspect] = useState("9:16");
   const [model, setModel] = useState<string>(VIDEO_MODELS[0][0]);
   const [photo, setPhoto] = useState<File | null>(null);
-  const [resolution, setResolution] = useState("1080p");
   const [duration, setDuration] = useState("5");
   const [review, setReview] = useState(false);
-  const [generations, setGenerations] = useState(1);
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const [feed, setFeed] = useState<Item[]>([]);
   const [open, setOpen] = useState<Item | null>(null);
@@ -86,10 +114,8 @@ export function KreaStudio() {
       onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); setReview(true); } }}
       className="w-full resize-none bg-transparent px-4 pt-3 text-base outline-none placeholder:text-muted-foreground" />
     <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
-      <label className="flex items-center gap-2">Resolution <select aria-label="Resolution" value={resolution} onChange={(e) => setResolution(e.target.value)} className="rounded-lg border border-border bg-card p-2">{["720p", "1080p", "2K", "4K"].map(v => <option key={v}>{v}</option>)}</select></label>
-      {tool === "video" && <label className="flex items-center gap-2">Length <select aria-label="Video length" value={duration} onChange={(e) => setDuration(e.target.value)} className="rounded-lg border border-border bg-card p-2">{["5", "10", "15", "30"].map(v => <option key={v} value={v}>{v}s</option>)}</select></label>}
-      <label className="flex items-center gap-2">Outputs <select aria-label="Number of generations" value={generations} onChange={e => setGenerations(Number(e.target.value))} className="rounded-lg border border-border bg-card p-2">{[1,2,3,4].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
-      <span className="text-[11px]">Only one output is currently supported per request.</span>
+      {tool === "video" && <label className="flex items-center gap-2">Model <select aria-label="Video model" value={model} onChange={(e) => setModel(e.target.value)} className="rounded-lg border border-border bg-card p-2">{VIDEO_MODELS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+      {tool === "video" && <label className="flex items-center gap-2">Length <select aria-label="Video length" value={duration} onChange={(e) => setDuration(e.target.value)} className="rounded-lg border border-border bg-card p-2">{["5", "10"].map(v => <option key={v} value={v}>{v}s</option>)}</select></label>}
     </div>
     <div className="flex flex-wrap items-center gap-1 px-2 pb-1">
       <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
@@ -117,13 +143,22 @@ export function KreaStudio() {
       </div>
     </header>
 
-    {empty ? <main className="relative mx-auto flex min-h-[calc(100vh-60px)] max-w-3xl flex-col items-center justify-center gap-6 px-4 pb-24">
+    {empty ? <main className="relative mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 pb-32 pt-12">
       <h1 className="text-center text-5xl font-semibold tracking-tight md:text-6xl">Imagine</h1>
       <p className="-mt-3 text-center text-sm text-muted-foreground">Create images and videos from your ideas.</p>
       <div className="max-w-full overflow-x-auto">{modes}</div>
       {composer}
       <div className="flex flex-wrap justify-center gap-2">{IDEAS[tool].map((idea) => <button key={idea} onClick={() => setPrompt(idea)} className="rounded-full border border-border bg-card/50 px-3.5 py-1.5 text-xs text-muted-foreground hover:border-foreground/40 hover:text-foreground">{idea}</button>)}</div>
-      {tool === "video" && <section aria-label="Video models and presets" className="w-full space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-xl"><h2 className="text-sm font-semibold">Video models</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{VIDEO_MODELS.map(([id,label]) => <button key={id} onClick={() => setModel(id)} className={`flex items-center gap-2 rounded-xl border p-3 text-left text-xs ${model===id ? "border-primary bg-primary/15" : "border-white/10"}`}><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/10 font-bold">{label.slice(0,1)}</span>{label}</button>)}</div><h2 className="text-sm font-semibold">Viral effects & presets</h2><div className="flex gap-3 overflow-x-auto pb-2">{viralPresets.map(t => <button key={t.id} onClick={() => {setSelectedPreset(t.id);setPrompt(t.videoPrompt || t.blurb);setTool("video");}} className={`w-32 shrink-0 overflow-hidden rounded-xl border text-left ${selectedPreset===t.id?"border-primary":"border-white/10"}`}><img src={t.thumbnail} alt="" className="aspect-square w-full object-cover"/><span className="block p-2 text-xs">{t.title}</span></button>)}</div><p className="text-xs text-muted-foreground">Presets fill the prompt; this panel does not execute the full multi-step template pipeline.</p></section>}
+      <section aria-label="Aurora tools" className="w-full"><h2 className="mb-3 text-sm font-semibold">Start with a tool</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{TOOL_CARDS.map((card) => <Link key={card.to} to={card.to} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-card">
+        {"video" in card ? <video src={card.video} poster={card.poster} muted loop autoPlay playsInline className="absolute inset-0 h-full w-full object-cover" /> : <img src={card.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />}
+        <span className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
+        <span className="absolute inset-x-0 bottom-0 p-3"><strong className="block text-sm font-bold">{card.title}</strong><small className="text-[11px] text-muted-foreground">{card.note}</small></span>
+      </Link>)}</div></section>
+      <section aria-label="Made with Aurora" className="w-full"><h2 className="mb-3 text-sm font-semibold">Made with Aurora · tap to use the idea</h2><div className="columns-2 gap-3 sm:columns-3">{INSPIRATION.map((idea) => <button key={idea.image} onClick={() => { setTool(idea.tool); setPrompt(idea.prompt); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="group relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-2xl border border-border text-left">
+        <img src={idea.image} alt={idea.prompt} loading="lazy" className="w-full transition-transform duration-700 group-hover:scale-105" />
+        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/95 to-transparent p-3 text-[11px] leading-snug"><span className="mb-1 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase text-primary-foreground">{idea.tool}</span><span className="line-clamp-2 block">{idea.prompt}</span></span>
+      </button>)}</div></section>
+      {tool === "video" && <section aria-label="Video models and presets" className="w-full space-y-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur-xl"><h2 className="text-sm font-semibold">Viral effects & presets</h2><div className="flex gap-3 overflow-x-auto pb-2">{viralPresets.map(t => <button key={t.id} onClick={() => {setSelectedPreset(t.id);setPrompt(t.videoPrompt || t.blurb);setTool("video");}} className={`w-32 shrink-0 overflow-hidden rounded-xl border text-left ${selectedPreset===t.id?"border-primary":"border-border"}`}><img src={t.thumbnail} alt="" className="aspect-square w-full object-cover"/><span className="block p-2 text-xs">{t.title}</span></button>)}</div><p className="text-xs text-muted-foreground">Presets fill the prompt; this panel does not execute the full multi-step template pipeline.</p></section>}
     </main> : <>
       <main className="relative columns-2 gap-2 p-2 pb-64 md:columns-3 xl:columns-5">
         {feed.map((i) => <figure key={i.id} className="group relative mb-2 break-inside-avoid overflow-hidden rounded-2xl bg-card">
@@ -144,7 +179,7 @@ export function KreaStudio() {
       </div>
     </>}
 
-    {review && <div role="dialog" aria-label="Review generation" className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-xl"><div className="w-full max-w-md space-y-4 rounded-3xl border border-white/15 bg-card/95 p-6 shadow-2xl"><h2 className="text-xl font-semibold">Review before generating</h2><p className="text-sm text-muted-foreground">{isGreeting ? "Tell Aurora what you want to create. A greeting is not a generation request." : prompt}</p><dl className="grid grid-cols-2 gap-2 text-sm"><dt>Type</dt><dd>{tool}</dd><dt>Model</dt><dd>{tool === "video" ? VIDEO_MODELS.find(m => m[0] === model)?.[1] : "Default image model"}</dd><dt>Aspect</dt><dd>{aspect}</dd><dt>Requested resolution</dt><dd>{resolution} (not wired)</dd><dt>Outputs</dt><dd>{generations} requested (1 supported)</dd>{tool === "video" && <><dt>Requested duration</dt><dd>{duration}s</dd></>}<dt>Credit estimate</dt><dd>Not available — verify before purchase</dd></dl><p className="text-xs text-amber-300">Resolution and duration controls are not yet connected to the generation API. The provider may use its defaults. Do not proceed if exact settings or pricing are required.</p><div className="flex gap-3"><button className="rounded-xl border border-border px-4 py-2" onClick={() => setReview(false)}>Keep planning</button><button className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40" disabled={!canRun || isGreeting || generations !== 1} onClick={() => void run()}>Confirm generation</button></div></div></div>}
+    {review && <div role="dialog" aria-label="Review generation" className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-xl"><div className="w-full max-w-md space-y-4 rounded-3xl border border-white/15 bg-card/95 p-6 shadow-2xl"><h2 className="text-xl font-semibold">Review before generating</h2><p className="text-sm text-muted-foreground">{isGreeting ? "Tell Aurora what you want to create. A greeting is not a generation request." : prompt}</p><dl className="grid grid-cols-2 gap-2 text-sm"><dt>Type</dt><dd>{tool}</dd><dt>Model</dt><dd>{tool === "video" ? VIDEO_MODELS.find(m => m[0] === model)?.[1] : "Default image model"}</dd><dt>Aspect</dt><dd>{aspect}</dd>{tool === "video" && <><dt>Length</dt><dd>{duration}s</dd></>}<dt>Credit estimate</dt><dd>Not available — verify before purchase</dd></dl><div className="flex gap-3"><button className="rounded-xl border border-border px-4 py-2" onClick={() => setReview(false)}>Keep planning</button><button className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40" disabled={!canRun || isGreeting} onClick={() => void run()}>Confirm generation</button></div></div></div>}
     {open?.url && <div role="dialog" aria-label="Preview" className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur" onClick={() => setOpen(null)}>
       <div className="flex max-h-full max-w-4xl flex-col gap-3" onClick={(e) => e.stopPropagation()}>
         {open.tool === "image" ? <img src={open.url} alt={open.prompt} className="max-h-[75vh] rounded-2xl object-contain" /> : <video src={open.url} controls autoPlay playsInline className="max-h-[75vh] rounded-2xl" />}

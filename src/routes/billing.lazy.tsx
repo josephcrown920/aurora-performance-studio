@@ -429,7 +429,7 @@ function BillingPage() {
         )}
 
         {/* ── Top up Aura ── */}
-        <section>
+        <section id="top-up" className="scroll-mt-20">
           <div className="flex items-baseline justify-between mb-1">
             <h2 className="text-lg font-semibold flex items-center gap-2">
               <Sparkles className="size-4 text-primary" /> Top up Aura

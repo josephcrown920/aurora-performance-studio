@@ -2564,3 +2564,39 @@ html[data-welcome="seen"] .welcome-splash { display: none; }
 .welcome-l1 { font-size: clamp(1.1rem, 4.5vw, 1.6rem); color: oklch(0.75 0 0); animation: welcome-in 1s ease both; }
 .welcome-l2 { margin-top: 1rem; font-weight: 900; text-transform: uppercase; font-size: clamp(1.6rem, 7vw, 3rem); line-height: 1; color: var(--hub-lime); animation: welcome-in 1s ease .9s both; }
 @keyframes welcome-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* FlowAurora canvas: node library, kind-coloured nodes, minimap. */
+.production-flow { --flow-ref: oklch(0.72 0.17 300); --flow-scene: oklch(0.72 0.18 350); --flow-motion: oklch(0.78 0.13 210); }
+.flow-node { width:260px; border:1px solid var(--border); --flow-accent: var(--flow-scene); }
+.flow-node[data-kind="reference"] { --flow-accent: var(--flow-ref); }
+.flow-node[data-kind="video"] { --flow-accent: var(--flow-motion); }
+.flow-node.is-selected { border-color: var(--flow-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--flow-accent) 45%, transparent), 0 24px 50px -16px color-mix(in oklab, var(--flow-accent) 70%, transparent); }
+.flow-node > header.flow-node-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; background:linear-gradient(90deg, color-mix(in oklab, var(--flow-accent) 30%, transparent), transparent); border-bottom:1px solid var(--border); }
+.flow-node-kind { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; color:var(--flow-accent); text-transform:uppercase; letter-spacing:.06em; }
+.flow-node-index { font-size:11px; color:var(--muted-foreground); font-variant-numeric:tabular-nums; }
+.flow-node-media { aspect-ratio:4/3; overflow:hidden; background:color-mix(in oklab, var(--muted) 70%, transparent); }
+.flow-node-empty { display:grid; place-items:center; align-content:center; gap:8px; height:100%; padding:16px; text-align:center; color:var(--muted-foreground); font-size:11px; }
+.flow-node-empty svg { color:var(--flow-accent); }
+.flow-node-body { display:grid; gap:6px; padding:10px 12px 12px; }
+.flow-node-chips { display:flex; flex-wrap:wrap; gap:4px; }
+.flow-node-chips span { border:1px solid var(--border); border-radius:999px; padding:2px 8px; font-size:10px; color:var(--muted-foreground); }
+.flow-node-chips span.is-ready { border-color: var(--flow-accent); color: var(--flow-accent); }
+.production-flow .flow-node .react-flow__handle { background: var(--flow-accent); box-shadow: 0 0 12px var(--flow-accent); }
+.production-flow .react-flow__edge-path { stroke-dasharray:none; animation:none; stroke-width:2; }
+.production-flow .react-flow__edge.animated .react-flow__edge-path, .production-flow .react-flow__edge:hover .react-flow__edge-path { stroke-dasharray:8 6; animation:production-flowline 1.2s linear infinite; }
+.flow-library { position:absolute; left:12px; top:12px; z-index:10; display:grid; gap:6px; width:200px; padding:10px; border:1px solid var(--border); border-radius:16px; background:color-mix(in oklab, var(--card) 82%, transparent); backdrop-filter:blur(16px); box-shadow:0 20px 50px -20px color-mix(in oklab, var(--primary) 60%, transparent); }
+.flow-library-title { display:flex; align-items:center; gap:6px; font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted-foreground); }
+.flow-library-item { display:flex; align-items:center; gap:10px; width:100%; padding:8px; border:1px solid transparent; border-radius:10px; text-align:left; transition:background .15s, border-color .15s; }
+.flow-library-item:hover { background:var(--muted); border-color:var(--border); }
+.flow-library-item:disabled { opacity:.5; }
+.flow-library-item strong { display:block; font-size:12px; } .flow-library-item small { display:block; font-size:10px; color:var(--muted-foreground); }
+.flow-library-icon { display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:8px; background:color-mix(in oklab, var(--primary) 18%, transparent); color:var(--primary); }
+.flow-minimap { border-radius:12px; overflow:hidden; border:1px solid var(--border); background:color-mix(in oklab, var(--card) 85%, transparent) !important; }
+.flow-empty { position:absolute; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:8px; padding:24px; text-align:center; pointer-events:none; }
+@media (max-width:760px) {
+  .flow-library { left:8px; right:8px; top:auto; bottom:8px; width:auto; display:flex; overflow-x:auto; padding:6px; gap:4px; }
+  .flow-library-title { display:none; }
+  .flow-library-item { flex:none; width:auto; padding:6px 10px 6px 6px; }
+  .flow-minimap { display:none; }
+  .production-flow .react-flow__controls { bottom:72px !important; }
+}

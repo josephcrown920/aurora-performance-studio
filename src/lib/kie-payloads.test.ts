@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { buildKiePerformanceInput, buildKiePortraitInput, kiePerformanceModelSchema } from "./kie-payloads";
+import { buildKiePerformanceInput, buildKiePortraitInput, kiePerformanceModelSchema, motionCostFor } from "./kie-payloads";
 import { isAllowedKieModel } from "./kie-models";
 
 const photo = "https://example.com/creator.png";
@@ -33,5 +33,13 @@ describe("authorized Kie alternatives (local contracts, not provider proof)", ()
   });
   it("OmniHuman 2.0 uses the supplied portrait and hook", () => {
     expect(buildKiePortraitInput("omnihuman-2-0", photo, audio)).toEqual({ image_urls: [photo], audio_url: audio, prompt: "" });
+  });
+
+  it("Kling motion control renders at the chosen resolution and 1080p costs 1.5x", () => {
+    const photo = "https://example.com/p.jpg", drive = "https://example.com/d.mp4";
+    expect(buildKiePerformanceInput("kling-2.6/motion-control", photo, drive).mode).toBe("720p");
+    expect(buildKiePerformanceInput("kling-2.6/motion-control", photo, drive, "", 5, "1080p").mode).toBe("1080p");
+    expect(motionCostFor(40, "720p")).toBe(40);
+    expect(motionCostFor(40, "1080p")).toBe(60);
   });
 });

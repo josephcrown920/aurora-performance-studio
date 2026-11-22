@@ -1,3 +1,9 @@
+- [ ] Perform Anywhere create panel: references on top (multiple), swap modes, prompt, 720p/1080p, Generate button; remove recording-reference photos; videos fill their boxes.
+- [ ] Imagine studio: fill empty state with tool cards and real Aurora examples.
+- [ ] Save the two-way Auroraglobal sync workflow.
+- [ ] Canvas: match the FlowAurora canvas look (FlowAurora project not accessible from this workspace — rebuild from what's here).
+- [ ] Sidebar: show Lyrics Studio and other premium tools.
+- [ ] Account settings: show remaining Aura and a Buy / top up Aura button.
 - [x] Run direct inference.sh samples for TikTok30 (30 shots), generic image/video, multi-angle, lip sync, image face-swap, Scene Builder, GRWM, Colors and local lyric video; observed balance reduction $0.25115. Identity/target fidelity failures recorded; no Seedream/Seedance calls.
 - [ ] Verify these outputs through authenticated Aurora workflows; specialized flows lack matching inference.sh adapters/workers. Video face swap is blocked by its excluded Seedance path; GRWM/Colors motion and in-app lyric rendering remain untested.
 - [x] Preserve original PureMix v4 engine and source screens from GitHub commit 791acde; master December locally with the unchanged engine. Stereo 24-bit WAV measured -14 LUFS; no inference spending.

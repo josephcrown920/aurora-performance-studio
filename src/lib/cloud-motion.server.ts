@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { buildKiePerformanceInput, kiePerformanceModelSchema, type KiePerformanceModel } from "./kie-payloads";
+import { buildKiePerformanceInput, kiePerformanceModelSchema, type KiePerformanceModel, type MotionResolution } from "./kie-payloads";
 
 /**
  * Cloud motion fallback: when no self-hosted motion worker is online, render the
@@ -14,6 +14,7 @@ export type CloudMotionInput = {
   motionType?: "faithful" | "expressive" | "subtle" | "exaggerated" | null;
   duration?: number;
   model?: KiePerformanceModel;
+  resolution?: MotionResolution;
 };
 
 export function cloudMotionAvailable(): boolean {
@@ -31,7 +32,7 @@ export async function renderMotionOnCloud(
   await supabaseAdmin.from("generations").update({ model } as never).eq("id", generationId).eq("user_id", userId);
     try {
       const { runKieTask } = await import("./kie.server");
-      const remote = await runKieTask(model, buildKiePerformanceInput(model, input.imageUrl, input.drivingVideoUrl, input.prompt, input.duration), 10 * 60_000);
+      const remote = await runKieTask(model, buildKiePerformanceInput(model, input.imageUrl, input.drivingVideoUrl, input.prompt, input.duration, input.resolution), 10 * 60_000);
       let finalUrl: string;
         const res = await fetch(remote);
         if (!res.ok) throw new Error("The generated video could not be downloaded for private storage");

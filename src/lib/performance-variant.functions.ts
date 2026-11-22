@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertOwnedReferenceImage, assertOwnStudioUpload } from "@/lib/url-guard";
 import { computeCost } from "@/lib/pricing";
-import { LUXURY_INTERIOR_PRESETS, REANGLE_PRESETS, requiredReferenceIds } from "./performance-variant-workflows";
+import { LUXURY_INTERIOR_PRESETS, NON_PROMPT_SETTINGS, REANGLE_PRESETS, SWAP_MODES, allowedReferenceIds, parseSwapMode, requiredReferenceIds } from "./performance-variant-workflows";
 import type { Json } from "@/integrations/supabase/types";
 
 const Kind = z.enum(["build_scene", "luxury_interior"]);
@@ -46,12 +46,27 @@ function mediaIdentity(url: string): string {
   catch { const parsed = new URL(url); return `${parsed.origin}${parsed.pathname}`; }
 }
 
+const ROLE_PROMPTS: Record<string, string> = {
+  identity: "the performer's face, body and likeness (character)",
+  outfit: "the clothing, fabric and accessories to wear",
+  location: "the location, world and lighting",
+  composition: "the body pose and camera framing",
+  prop: "the hero object, car or product",
+  interior: "the vehicle interior",
+  extra_1: "additional style or detail reference",
+  extra_2: "additional style or detail reference",
+  extra_3: "additional style or detail reference",
+  extra_4: "additional style or detail reference",
+  extra_5: "additional style or detail reference",
+};
+
 export function validateVariantRequirements(payload: PerformanceVariantPayload): void {
-  const required = requiredReferenceIds(payload.kind);
+  const required = requiredReferenceIds(payload.kind, payload.kind === "build_scene" ? parseSwapMode(payload.settings.swap) : undefined);
   const missing = required.filter((id) => !payload.references[id]);
   if (missing.length) throw new Error(`Missing required references: ${missing.join(", ")}`);
+  const allowed = allowedReferenceIds(payload.kind);
   const supplied = Object.entries(payload.references).filter(([, url]) => !!url);
-  const unexpected = supplied.map(([id]) => id).filter((id) => !required.includes(id));
+  const unexpected = supplied.map(([id]) => id).filter((id) => !allowed.includes(id));
   if (unexpected.length) throw new Error(`Unexpected reference roles: ${unexpected.join(", ")}`);
   if (new Set(supplied.map(([, url]) => mediaIdentity(url!))).size !== supplied.length) {
     throw new Error("Each required role must use a distinct reference asset");
@@ -231,13 +246,16 @@ export const generatePerformanceVariantPlate = createServerFn({ method: "POST" }
         throw new Error("The approved base must be saved before generating continuity variants");
       }
     }
+    const supplied = Object.entries(data.payload.references).filter((entry): entry is [string, string] => !!entry[1]);
     const refs = data.presetId
       ? [data.payload.base!.url, data.payload.references.identity!]
-      : Object.values(data.payload.references).filter(Boolean) as string[];
-    const settings = Object.entries(data.payload.settings).map(([key, value]) => `${key}: ${value}`).join("\n");
+      : supplied.map(([, url]) => url);
+    const settings = Object.entries(data.payload.settings).filter(([key]) => !NON_PROMPT_SETTINGS.has(key)).map(([key, value]) => `${key}: ${value}`).join("\n");
+    const roleMap = supplied.map(([id], index) => `Image ${index + 1}: ${ROLE_PROMPTS[id] ?? "additional reference"}.`).join("\n");
+    const swapLine = data.payload.kind === "build_scene" ? SWAP_MODES[parseSwapMode(data.payload.settings.swap)].direction : "";
     const prompt = preset
       ? `Re-angle the approved base scene. ${preset.direction} Preserve exact identity, outfit, prop, scene geometry, lighting and action. ARRI cinematic image, shallow depth of field, natural detailed skin.`
-      : `Create the canonical ${data.payload.kind === "build_scene" ? "performance scene" : "luxury seated interior performance"} from every role reference.\n${settings}\nPreserve exact identity. ARRI cinematic image, shallow depth of field, natural detailed skin, no text.`;
+      : `Create the canonical ${data.payload.kind === "build_scene" ? "performance scene" : "luxury seated interior performance"} from the labelled references.\n${roleMap}\n${swapLine}\n${settings}\nPreserve exact identity. ARRI cinematic image, shallow depth of field, natural detailed skin, no text.`;
     const { reserveOrchestrateRecord } = await import("@/lib/generate-core.server");
     const result = await reserveOrchestrateRecord({
       userId: context.userId, kind: "image", prompt, model: "google/gemini-3.1-flash-image-preview",

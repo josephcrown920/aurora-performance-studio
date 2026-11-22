@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { HiddenBadge, useFeatureVisibility } from "@/components/FeatureVisibilityProvider";
 import { featureKeyForRoute } from "@/lib/feature-visibility";
+import { AuraBalanceCard } from "@/components/billing/AuraBalanceCard";
 
 export const Route = createLazyFileRoute("/account")({ component: AccountHubPage });
 
@@ -63,6 +64,8 @@ function AccountHubPage() {
             Everything that manages your plan, profile, and creator activity in one place.
           </p>
         </header>
+
+        <AuraBalanceCard className="mb-6" />
 
         <section className="mb-8 rounded-3xl border border-border bg-card/70 p-5 sm:p-6">
           <div className="flex items-start gap-4">

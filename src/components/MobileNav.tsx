@@ -28,6 +28,9 @@ import {
   Radio,
   Star,
   BarChart3,
+  ScrollText,
+  Car,
+  Shirt,
   type LucideIcon,
 } from "lucide-react";
 
@@ -83,6 +86,18 @@ const STUDIO_FEATURES: Feature[] = [
 // ── Music & audio ──────────────────────────────────────────────────────────
 const MUSIC_FEATURES: Feature[] = [
   { to: "/puremix",     label: "PureMix Mastering",     icon: Music2, previewImg: "/nav-previews/music-video.jpg", badge: "New" },
+  { to: "/lyrics",      label: "Lyrics Studio",         icon: ScrollText, badge: "New" },
+];
+
+// ── Premium — the flagship paid tools, always listed so creators can find them ──
+const PREMIUM_FEATURES: Feature[] = [
+  { to: "/spin",            label: "TikTok30",           icon: Flame,     badge: "Premium" },
+  { to: "/grwm",            label: "Get Ready With Me",  icon: Shirt,     badge: "Premium" },
+  { to: "/luxury-interior", label: "Luxury Interior",    icon: Car,       badge: "Premium" },
+  { to: "/soul",            label: "Soul Studio",        icon: Sparkles,  badge: "Premium" },
+  { to: "/lyrics",          label: "Lyrics Studio",      icon: ScrollText, badge: "Premium" },
+  { to: "/puremix",         label: "PureMix Mastering",  icon: Music2,    badge: "Premium" },
+  { to: "/video-agent",     label: "Video Agent",        icon: Film,      badge: "Premium" },
 ];
 
 // ── Promotion — artist stats across streaming/social platforms ────────────
@@ -164,16 +179,13 @@ export function getGlobalMobileNavBranches({
   const visible = (items: Feature[]) => filterNavFeatures(items, { isAdmin, showFeature });
   const visibleTabs = TAB_ITEMS.filter((item) => showFeature(featureKeyForRoute(item.to)));
   const quickAccessTabs = visibleTabs.filter((item) => item.to !== "/spin");
-  const tiktokThirty = visibleTabs.find((item) => item.to === "/spin");
   const content = visible(CONTENT_FEATURES);
 
   return {
     desktop: [
       { label: "Start Here", features: CORE_FEATURES },
       { label: "Quick Access", features: quickAccessTabs },
-      ...(tiktokThirty
-        ? [{ label: "TikTok30 Premium", features: [tiktokThirty] }]
-        : []),
+      { label: "Premium", features: PREMIUM_FEATURES },
       { label: "Studio", features: visible(STUDIO_FEATURES) },
       { label: "Music & Audio", features: MUSIC_FEATURES },
       ...(content.length > 0 ? [{ label: "Content", features: content }] : []),
@@ -181,6 +193,7 @@ export function getGlobalMobileNavBranches({
     ],
     mobileDrawer: [
       { label: "Start Here", features: CORE_FEATURES },
+      { label: "Premium", features: PREMIUM_FEATURES },
       { label: "Studio", features: visible(STUDIO_FEATURES) },
       { label: "Music & Audio", features: MUSIC_FEATURES },
       ...(content.length > 0 ? [{ label: "Content", features: content }] : []),

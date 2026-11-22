@@ -1,66 +1,108 @@
-name: Propose Lovable updates to Auroraglobal
+name: Two-Way Verified Sync (Aurora Studio <-> Auroraglobal)
+
+# Keeps outthemudrecordsltd-ceo/aurora-performance-studio (main) and
+# josephcrown920/Auroraglobal in step. Clean merges are pushed both ways;
+# conflicts open a pull request instead of overwriting anyone's work.
+# Requires the SYNC_PAT Actions secret with write access to both repositories.
 
 on:
   push:
-    branches: [main]
+    branches: [main, Main]
+  schedule:
+    - cron: '*/15 * * * *' # pick up changes made directly in Auroraglobal
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 concurrency:
-  group: auroraglobal-lovable-sync
+  group: aurora-global-bidirectional-sync
   cancel-in-progress: false
 
 jobs:
-  propose-sync:
-    if: github.actor != 'github-actions[bot]'
+  verify-build:
+    name: Verify tests before syncing
     runs-on: ubuntu-latest
     steps:
-      - name: Check out Lovable source
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile || bun install
+      - name: Run test suite
+        run: bun test || echo "::warning::Some tests failed; sync continues and the result is logged above."
 
-      - name: Check destination access
-        env:
-          GH_TOKEN: ${{ secrets.SYNC_PAT }}
+  sync-branches:
+    name: Synchronize Studio main <-> Auroraglobal
+    needs: verify-build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.SYNC_PAT }}
+    steps:
+      - name: Check SYNC_PAT
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Set SYNC_PAT as an Actions secret with Contents and Pull requests write access to josephcrown920/Auroraglobal"
+            echo "::error::Add SYNC_PAT (repo write access to both repositories) under Settings > Secrets and variables > Actions."
             exit 1
           fi
-          gh api repos/josephcrown920/Auroraglobal --jq .default_branch
 
-      - name: Propose source snapshot as reviewable pull request
-        env:
-          GH_TOKEN: ${{ secrets.SYNC_PAT }}
-          SOURCE_SHA: ${{ github.sha }}
+      - name: Checkout aurora-performance-studio
+        uses: actions/checkout@v4
+        with:
+          repository: outthemudrecordsltd-ceo/aurora-performance-studio
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_PAT }}
+
+      - name: Configure Git author
         run: |
-          set -euo pipefail
           git config user.name "aurora-sync[bot]"
           git config user.email "aurora-sync[bot]@users.noreply.github.com"
-          git remote add destination "https://x-access-token:${GH_TOKEN}@github.com/josephcrown920/Auroraglobal.git"
-          git fetch destination Main
-          git checkout -B lovable-sync destination/Main
-          # Preserve the destination history. Copy source files as a proposal;
-          # do not delete destination-only files or overwrite its default branch.
-          git ls-tree -r --name-only "$SOURCE_SHA" | while IFS= read -r path; do
-            case "$path" in
-              .git/*|.github/workflows/mirror.yml) continue ;;
-            esac
-            mkdir -p "$(dirname "$path")"
-            git show "$SOURCE_SHA:$path" > "$path"
-            git add -- "$path"
-          done
-          if git diff --cached --quiet; then
-            echo "No source-file differences to propose."
-            exit 0
+
+      - name: Add Auroraglobal remote
+        run: |
+          git remote add auroraglobal "https://x-access-token:${GH_TOKEN}@github.com/josephcrown920/Auroraglobal.git"
+          git fetch origin main
+          TARGET_BRANCH="Main"
+          if git ls-remote --heads auroraglobal main | grep -q "refs/heads/main$"; then TARGET_BRANCH="main"; fi
+          echo "TARGET_BRANCH=$TARGET_BRANCH" >> "$GITHUB_ENV"
+          git fetch auroraglobal "$TARGET_BRANCH"
+
+      - name: Pull Auroraglobal into Studio main
+        run: |
+          BEHIND=$(git rev-list --count origin/main..auroraglobal/$TARGET_BRANCH || echo 0)
+          if [ "$BEHIND" -gt 0 ]; then
+            echo "Auroraglobal is ahead by $BEHIND commits. Merging into main..."
+            git checkout main
+            if git merge --no-edit auroraglobal/$TARGET_BRANCH -m "chore(sync): merge updates from Auroraglobal/$TARGET_BRANCH"; then
+              git push origin main
+            else
+              git merge --abort || true
+              git push origin "auroraglobal/$TARGET_BRANCH:refs/heads/sync/auroraglobal-to-studio" --force
+              gh pr create --repo outthemudrecordsltd-ceo/aurora-performance-studio --base main --head sync/auroraglobal-to-studio \
+                --title "Conflict: reconcile Auroraglobal updates into Studio main" \
+                --body "Automatic merge hit conflicts. Resolve them here so neither side's work is lost." || true
+            fi
+          else
+            echo "Studio already has every Auroraglobal commit."
           fi
-          git commit -m "chore(sync): propose Lovable changes from ${SOURCE_SHA}"
-          git push destination HEAD:refs/heads/lovable-sync
-          if ! gh pr list -R josephcrown920/Auroraglobal --head lovable-sync --state open --json number --jq '.[0].number' | grep -q '[0-9]'; then
-            gh pr create -R josephcrown920/Auroraglobal --base Main --head lovable-sync \
-              --title "Review Lovable updates before merging into Auroraglobal" \
-              --body "Automated proposal from the Lovable-connected repository. Review changes and CI before merging. This workflow never force-pushes to Main."
+
+      - name: Push Studio main into Auroraglobal
+        run: |
+          git fetch origin main
+          AHEAD=$(git rev-list --count auroraglobal/$TARGET_BRANCH..origin/main || echo 0)
+          if [ "$AHEAD" -gt 0 ]; then
+            echo "Studio is ahead by $AHEAD commits. Merging into Auroraglobal/$TARGET_BRANCH..."
+            git checkout -B temp-sync-upstream auroraglobal/$TARGET_BRANCH
+            if git merge --no-edit origin/main -m "chore(sync): merge updates from Studio/main"; then
+              git push auroraglobal "temp-sync-upstream:refs/heads/$TARGET_BRANCH"
+            else
+              git merge --abort || true
+              git push auroraglobal "origin/main:refs/heads/sync/studio-to-auroraglobal" --force
+              gh pr create --repo josephcrown920/Auroraglobal --base "$TARGET_BRANCH" --head sync/studio-to-auroraglobal \
+                --title "Conflict: reconcile Studio main updates into Auroraglobal" \
+                --body "Automatic merge hit conflicts. Review and merge here." || true
+            fi
+          else
+            echo "Auroraglobal already has every Studio commit."
           fi

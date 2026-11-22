@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Check, Download, Layers3, Loader2, Plus, Upload, Video } from "lucide-react";
+import { Check, Download, Layers3, Loader2, Plus, RefreshCw, Sparkles, Upload, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,10 +20,17 @@ import {
   LUXURY_INTERIOR_PRESETS,
   REANGLE_PRESETS,
   VEHICLES,
+  NON_PROMPT_SETTINGS,
+  SWAP_MODES,
+  parseSwapMode,
+  requiredReferenceIds,
   type PerformanceVariantKind,
+  type SwapMode,
 } from "@/lib/performance-variant-workflows";
-import { GenjutsuModelNotes, GenjutsuSheet, GenjutsuStep } from "@/components/performance/GenjutsuSheet";
-import { RecordingReferenceGuide, WorkflowVisualGuide } from "@/components/performance/WorkflowVisualGuide";
+import { GenjutsuSheet, GenjutsuStep } from "@/components/performance/GenjutsuSheet";
+import { WorkflowVisualGuide } from "@/components/performance/WorkflowVisualGuide";
+import { computeCost } from "@/lib/pricing";
+import { motionCostFor } from "@/lib/kie-payloads";
 import joshPortrait from "@/assets/nba-josh/portrait.jpg.asset.json";
 import { SoulPicker } from "@/components/soul/SoulPicker";
 import { EnvironmentPickerDialog } from "@/components/performance/EnvironmentPicker";
@@ -51,6 +58,9 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState(false);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const pendingAnimate = useRef<string | null>(null);
+  const animateRef = useRef<((presetId: string) => void) | null>(null);
+  const [takeRatio, setTakeRatio] = useState<number | null>(null);
   const [pickerSlot, setPickerSlot] = useState<"location" | "interior" | null>(null);
   const [pickedIds, setPickedIds] = useState<Record<string, string | null>>({});
   const [envId, setEnvId] = useState<string | null>(null);
@@ -125,6 +135,13 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
           return;
         }
         setRevision(result.revision);
+        // "Approve & make video": motion starts only after the approval is saved,
+        // because the server checks the saved approval before rendering.
+        const pending = pendingAnimate.current;
+        if (pending && (pending === "base" ? draft.base?.approved : draft.angles.some((a) => a.presetId === pending && a.approved))) {
+          pendingAnimate.current = null;
+          animateRef.current?.(pending);
+        }
         if (
           result.payload.base?.generationId !== draft.base?.generationId ||
           result.payload.angles.map((item) => item.generationId).join() !== draft.angles.map((item) => item.generationId).join()
@@ -188,7 +205,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
       const confirmedPreviewId = preview?.result_video_url && ["succeeded", "complete"].includes(preview.status ?? "")
         ? prior?.previewId
         : undefined;
-      const settings = Object.entries(draft.settings).map(([key, value]) => `${key}: ${value}`).join("; ");
+      const settings = Object.entries(draft.settings).filter(([key]) => !NON_PROMPT_SETTINGS.has(key)).map(([key, value]) => `${key}: ${value}`).join("; ");
       return {
         presetId,
         result: await motionFn({ data: {
@@ -199,6 +216,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
           drivingVideoUrl: draft.angleVideoOverrides[presetId] ?? draft.phoneVideoUrl,
           prompt: `${draft.motionDirections[presetId] ?? "Faithfully preserve the recorded performance."} Context: ${settings}`,
           params: { motionType: "faithful", cameraMovement: "static" },
+          resolution: draft.settings.resolution === "1080p" ? "1080p" : "720p",
           confirmPreviewId: confirmedPreviewId,
         } }),
       };
@@ -212,6 +230,14 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
     })),
     onError: (error) => toast.error(error instanceof Error ? error.message : "Motion enqueue failed"),
   });
+  animateRef.current = (presetId) => motionMutation.mutate(presetId);
+  function approveAndAnimate(presetId: string) {
+    if (!draft.phoneVideoUrl) { toast.message("Add your performance video first"); return; }
+    pendingAnimate.current = presetId;
+    setDraft((d) => presetId === "base"
+      ? { ...d, base: d.base && { ...d.base, approved: true } }
+      : { ...d, angles: d.angles.map((item) => item.presetId === presetId ? { ...item, approved: true } : item) });
+  }
   // Long image renders can outlive the request connection, leaving the button
   // spinning even though the plate was saved. Recover it from the generation list.
   const plateStartRef = useRef<number | null>(null);
@@ -229,17 +255,19 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
       plateMutation.reset();
     } else if (!plateMutation.isPending && Date.now() - started > 600_000) plateStartRef.current = null;
   }, [plateMutation, generations.data, draft.base, kind]);
-  const requiredReady = catalog.references.every((item) => draft.references[item.id]);
+  const swap: SwapMode = parseSwapMode(draft.settings.swap);
+  const requiredIds = requiredReferenceIds(kind, kind === "build_scene" ? swap : undefined);
+  const requiredReady = requiredIds.every((id) => draft.references[id]);
   const [autoBuild, setAutoBuild] = useState(false);
   useEffect(() => {
     if (!autoBuild) return;
     setAutoBuild(false);
     if (plateMutation.isPending) return;
-    const missing = catalog.references.filter((item) => !draft.references[item.id]).map((item) => item.label);
+    const missing = catalog.references.filter((item) => requiredIds.includes(item.id) && !draft.references[item.id]).map((item) => item.label);
     if (missing.length) { toast.message(`Scene saved. Add ${missing.join(", ")} to build it.`); return; }
     toast.message("Building your scene…");
     plateMutation.mutate(undefined);
-  }, [autoBuild, draft.references, catalog.references, plateMutation]);
+  }, [autoBuild, draft.references, catalog.references, plateMutation, requiredIds]);
   const finishedMotion = draft.motions.find((item) => item.generationId !== item.previewId && generations.data?.items.some((g) => g.id === item.generationId && !!g.result_video_url && ["succeeded", "complete"].includes(g.status ?? "")));
   const finalUrl = finishedMotion ? generations.data?.items.find((g) => g.id === finishedMotion.generationId)?.result_video_url : null;
   async function uploadTake(file: File) {
@@ -301,66 +329,125 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
   }
 
   if (mode === "anywhere") {
-    const hints: Record<string, string> = { identity: "Avatar or character", outfit: "Clothing reference", location: "World or background", composition: "Body composition", prop: "Cars, products, objects", interior: "Car or jet interior" };
-    const labelFor = (id: string, fallback: string) => ({ identity: "Identity", composition: "Pose", prop: "Props" } as Record<string, string>)[id] ?? fallback;
+    const labels: Record<string, [string, string]> = {
+      identity: ["Character", "Face & likeness"], outfit: ["Clothing", "Outfit to wear"], location: ["Location", "World or background"],
+      composition: ["Pose", "Body & framing"], prop: ["Props", "Car, product, object"], interior: ["Interior", "Car or jet cabin"],
+    };
     const takeUrl = localTake ?? draft.phoneVideoUrl;
-    const hasPose = catalog.references.some((r) => r.id === "composition");
+    const primary = catalog.references.filter((r) => !r.id.startsWith("extra_"));
+    const extras = catalog.references.filter((r) => r.id.startsWith("extra_"));
+    const filledExtras = extras.filter((r) => draft.references[r.id]);
+    const freeExtras = extras.filter((r) => !draft.references[r.id]);
+    const resolution = draft.settings.resolution === "1080p" ? "1080p" : "720p";
+    const sceneCost = computeCost({ features: ["image"] }).total;
+    const previewCost = Math.max(1, Math.ceil(motionCostFor(computeCost({ features: ["motion"] }).total, resolution) * 0.5));
+    const missing = requiredIds.filter((id) => !draft.references[id]).map((id) => labels[id]?.[0] ?? id);
+    const baseMotion = draft.motions.find((item) => item.presetId === "base");
+    const busy = plateMutation.isPending || referenceBusy || motionMutation.isPending;
+    const clear = (id: string) => setDraft((d) => ({ ...d, references: { ...d.references, [id]: null } }));
+    const setSetting = (key: string, value: string) => setDraft((d) => ({ ...d, settings: { ...d.settings, [key]: value } }));
+    const tile = (id: string, label: string, hint: string) => {
+      const url = draft.references[id];
+      const picker = id === "location" || id === "interior";
+      const required = requiredIds.includes(id);
+      const body = <>
+        {url ? <img src={url} alt={label} /> : <span className="gj-ref-plus"><Plus size={16} /></span>}
+        <span className="gj-ref-text"><strong>{label}</strong><small>{url ? "Added" : required ? "Required" : hint}</small></span>
+        {url && <span role="button" tabIndex={0} aria-label={`Remove ${label}`} className="gj-ref-x" onClick={(e) => { e.preventDefault(); e.stopPropagation(); clear(id); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); clear(id); } }}><X size={12} /></span>}
+      </>;
+      const cls = `gj-ref ${url ? "is-set" : ""} ${required && !url ? "is-required" : ""}`;
+      return picker
+        ? <button key={id} type="button" className={cls} onClick={() => setPickerSlot(id as "location" | "interior")}>{body}</button>
+        : <label key={id} htmlFor={`gj-ref-${kind}-${id}`} className={cls}>{body}</label>;
+    };
+    const generate = () => {
+      if (missing.length) { toast.message(`Add ${missing.join(", ")} first`); return; }
+      if (!takeUrl) { toast.message("Add your performance video first"); return; }
+      if (!draft.base) { plateMutation.mutate(undefined); return; }
+      if (!draft.base.approved) { approveAndAnimate("base"); return; }
+      motionMutation.mutate("base");
+    };
+    const generateLabel = !draft.base
+      ? `Generate · ${sceneCost} Aura`
+      : !draft.base.approved ? `Use this scene & make video · ${previewCost} Aura`
+      : baseMotion ? "Video is in your results below" : `Make video · ${previewCost} Aura`;
     return (
-      <GenjutsuSheet subtitle={experience === "grwm" ? "Get Ready With Me · Genjutsu" : kind === "luxury_interior" ? "Luxury interior · Genjutsu" : "Motion transfer · Genjutsu"} footer={<>
-        <span>Drafts save automatically to your account. Each render shows its Aura price before it starts.</span>
-        {finalUrl && <Button asChild variant="outline"><a href={finalUrl} download><Download className="size-4" />Download final render</a></Button>}
+      <GenjutsuSheet title="Create a video" subtitle={experience === "grwm" ? "Get Ready With Me · Genjutsu" : "Perform Anywhere · Genjutsu"} footer={<>
+        <span>Drafts save automatically. Scene by Nano Banana, motion by Kling 2.6 via Kie. Every price shows before it runs.</span>
+        {finalUrl && <Button asChild variant="outline"><a href={finalUrl} download><Download className="size-4" />Download final video</a></Button>}
       </>}>
-        <GenjutsuStep n="01" title="Build your scene" badge="SCENE BUILDER" description="Prepare the approved target image before transferring your performance." boxed>
-          <div className="gj-slots">
-            {catalog.references.map((reference) => {
-              const url = draft.references[reference.id];
-              const picker = reference.id === "location" || reference.id === "interior";
-              const inner = <>{url ? <img src={url} alt={reference.label} /> : <span className="gj-slot-plus"><Plus size={14} /></span>}<strong>{labelFor(reference.id, reference.label)}</strong><small>{hints[reference.id] ?? reference.guidance}</small></>;
-              return picker
-                ? <button key={reference.id} type="button" className={`gj-slot ${url ? "is-set" : ""}`} onClick={() => setPickerSlot(reference.id as "location" | "interior")}>{inner}</button>
-                : <label key={reference.id} htmlFor={`gj-ref-${kind}-${reference.id}`} className={`gj-slot ${url ? "is-set" : ""}`}>{inner}</label>;
-            })}
+        <GenjutsuStep n="01" title="Your references" badge="ADD AS MANY AS YOU NEED" description="Character is required. Add clothing, a location, a pose, props and up to five more references." boxed>
+          <div className="gj-refs">
+            {primary.map((r) => tile(r.id, labels[r.id]?.[0] ?? r.label, labels[r.id]?.[1] ?? r.guidance))}
+            {filledExtras.map((r, i) => tile(r.id, `More ${i + 1}`, "Extra reference"))}
+            {freeExtras.length > 0 && <label htmlFor={`gj-ref-${kind}-more`} className="gj-ref gj-ref-more"><span className="gj-ref-plus"><Plus size={16} /></span><span className="gj-ref-text"><strong>Add more</strong><small>{freeExtras.length} left</small></span></label>}
           </div>
-          {catalog.references.filter((r) => r.id !== "location" && r.id !== "interior").map((reference) => (
+          {primary.filter((r) => r.id !== "location" && r.id !== "interior").concat(extras).map((reference) => (
             <input key={reference.id} id={`gj-ref-${kind}-${reference.id}`} ref={(node) => { fileRefs.current[reference.id] = node; }} type="file" accept="image/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, reference.id, "image").catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); event.target.value = ""; }} />
           ))}
-          <label className="grid gap-1 text-xs font-semibold text-primary">Scene direction
-            <textarea value={draft.settings.direction ?? ""} maxLength={700} onChange={(e) => { const direction = e.target.value; setDraft((d) => ({ ...d, settings: { ...d.settings, direction } })); }} placeholder="Put the performer in the selected outfit and location. Preserve identity, tattoos, proportions, and styling." />
-          </label>
-          <SoulPicker label="Use a Soul character as identity" onPick={(url) => setDraft((d) => ({ ...d, references: { ...d.references, identity: url } }))} />
-          <div>
-            <p className="mb-2 text-xs font-semibold">{kind === "build_scene" ? "Extra angles (3–5)" : "Alternate interiors"}</p>
-            <div className="flex flex-wrap gap-2">{(kind === "build_scene" ? REANGLE_PRESETS : LUXURY_INTERIOR_PRESETS).map((preset) => <Button key={preset.id} type="button" size="sm" variant={draft.selectedAngles.includes(preset.id) ? "default" : "outline"} onClick={() => setDraft((d) => ({ ...d, selectedAngles: d.selectedAngles.includes(preset.id) ? d.selectedAngles.filter((id) => id !== preset.id) : (kind !== "build_scene" || d.selectedAngles.length < 5) ? [...d.selectedAngles, preset.id] : d.selectedAngles }))}>{preset.label}</Button>)}</div>
-          </div>
-          <Button disabled={!requiredReady || plateMutation.isPending || referenceBusy} onClick={() => plateMutation.mutate(undefined)}>{plateMutation.isPending || referenceBusy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}{referenceBusy ? "Saving your references…" : "Build scene"}</Button>
-          {!requiredReady && <p className="text-xs text-muted-foreground">Add every reference to build the scene.</p>}
-          {draft.base && <PlateCard label="Base scene" plate={draft.base} motion={draft.motions.find((item) => item.presetId === "base")} generations={generations.data?.items ?? []} busy={motionMutation.isPending} onApprove={() => setDraft((d) => ({ ...d, base: d.base && { ...d.base, approved: true } }))} onAnimate={() => motionMutation.mutate("base")} />}
-          {draft.base?.approved && draft.selectedAngles.map((id) => {
-            const preset = [...REANGLE_PRESETS, ...LUXURY_INTERIOR_PRESETS].find((item) => item.id === id);
-            if (!preset) return null;
-            const plate = draft.angles.find((item) => item.presetId === id);
-            return plate ? <PlateCard key={id} label={preset.label} plate={plate} motion={draft.motions.find((item) => item.presetId === id)} generations={generations.data?.items ?? []} busy={motionMutation.isPending} onApprove={() => setDraft((d) => ({ ...d, angles: d.angles.map((item) => item.presetId === id ? { ...item, approved: true } : item) }))} onAnimate={() => motionMutation.mutate(id)} /> : <Button key={id} variant="outline" disabled={plateMutation.isPending} onClick={() => plateMutation.mutate(id)}>Generate {preset.label}</Button>;
-          })}
+          <input id={`gj-ref-${kind}-more`} type="file" accept="image/*" multiple className="sr-only" onChange={(event) => {
+            const files = Array.from(event.target.files ?? []).slice(0, freeExtras.length); event.target.value = "";
+            setReferenceBusy(true);
+            void (async () => { try { for (const [i, file] of files.entries()) { const slot = freeExtras[i]; if (slot) await upload(file, slot.id, "image"); } } catch (error) { toast.error(error instanceof Error ? error.message : "Upload failed"); } finally { setReferenceBusy(false); } })();
+          }} />
+          <SoulPicker label="Use a Soul character as the Character" onPick={(url) => setDraft((d) => ({ ...d, references: { ...d.references, identity: url } }))} />
         </GenjutsuStep>
 
-        <GenjutsuStep n="02" title="Drive it with your performance" badge="MOTION TRANSFER">
+        <GenjutsuStep n="02" title="Your performance" badge="MOTION SOURCE" description="The video whose movement drives the final scene · 4–30 seconds.">
           <label htmlFor={`gj-take-${kind}`} className="gj-drop">
-            {takeUrl ? <video src={takeUrl} muted playsInline controls /> : <span className="gj-slot-plus"><Video size={14} /></span>}
-            <strong>{takeUrl ? "Replace your performance video" : "Add reference video to extract motion"}</strong>
-            <small>Video duration · 4–30 seconds</small>
+            {takeUrl
+              ? <span className="gj-video" style={takeRatio ? { aspectRatio: String(takeRatio), maxWidth: `calc(340px * ${takeRatio})` } : undefined}><video src={takeUrl} muted playsInline controls onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setTakeRatio(v.videoWidth / v.videoHeight); }} /></span>
+              : <span className="gj-slot-plus"><Video size={14} /></span>}
+            <strong>{takeUrl ? "Replace performance video" : "Upload performance video"}</strong>
           </label>
-          <input id={`gj-take-${kind}`} type="file" accept="video/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadTake(file).catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); }} />
-          <p className="text-xs text-muted-foreground">Approve your scene above, then press “Generate motion preview” on it — your take drives the motion.</p>
-          <RecordingReferenceGuide kind={kind} className="max-w-md" />
-          <GenjutsuModelNotes motion="Genjutsu · Kling 2.6 Motion Control via Kie" scene="Nano Banana via Kie" />
+          <input id={`gj-take-${kind}`} type="file" accept="video/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { setTakeRatio(null); void uploadTake(file).catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); } }} />
         </GenjutsuStep>
+
+        <GenjutsuStep n="03" title="What should change?" badge="SETTINGS">
+          <div className="gj-chips" role="radiogroup" aria-label="Swap mode">
+            {(Object.keys(SWAP_MODES) as SwapMode[]).map((id) => <Button key={id} type="button" size="sm" role="radio" aria-checked={swap === id} variant={swap === id ? "default" : "outline"} onClick={() => setSetting("swap", id)}>{SWAP_MODES[id].label}</Button>)}
+          </div>
+          <p className="text-xs text-muted-foreground">{SWAP_MODES[swap].direction}</p>
+          <label className="grid gap-1 text-xs font-semibold text-primary">Prompt
+            <textarea value={draft.settings.direction ?? ""} maxLength={700} onChange={(e) => setSetting("direction", e.target.value)} placeholder="Describe the scene you want — e.g. performing on a Lagos rooftop at golden hour, keep my tattoos and chain." />
+          </label>
+          <div>
+            <p className="mb-2 text-xs font-semibold">Video resolution</p>
+            <div className="gj-chips" role="radiogroup" aria-label="Video resolution">
+              {(["720p", "1080p"] as const).map((r) => <Button key={r} type="button" size="sm" role="radio" aria-checked={resolution === r} variant={resolution === r ? "default" : "outline"} onClick={() => setSetting("resolution", r)}>{r}{r === "1080p" ? " · HD" : ""}</Button>)}
+            </div>
+          </div>
+          {kind === "build_scene" && <details className="gj-details"><summary>Extra camera angles ({draft.selectedAngles.length} selected)</summary>
+            <div className="mt-2 flex flex-wrap gap-2">{REANGLE_PRESETS.map((preset) => <Button key={preset.id} type="button" size="sm" variant={draft.selectedAngles.includes(preset.id) ? "default" : "outline"} onClick={() => setDraft((d) => ({ ...d, selectedAngles: d.selectedAngles.includes(preset.id) ? (d.selectedAngles.length > 3 ? d.selectedAngles.filter((id) => id !== preset.id) : d.selectedAngles) : d.selectedAngles.length < 5 ? [...d.selectedAngles, preset.id] : d.selectedAngles }))}>{preset.label}</Button>)}</div>
+            <p className="mt-2 text-xs text-muted-foreground">Pick 3–5. They unlock after you approve your first scene.</p>
+          </details>}
+        </GenjutsuStep>
+
+        <div className="gj-generate">
+          <Button size="lg" className="w-full" disabled={!ready || busy || (!!draft.base?.approved && !!baseMotion)} onClick={generate}>
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+            {referenceBusy ? "Saving your references…" : plateMutation.isPending ? "Building your scene…" : motionMutation.isPending ? "Starting your video…" : generateLabel}
+          </Button>
+          <p className="text-xs text-muted-foreground">{missing.length ? `Add ${missing.join(", ")} to generate.` : !takeUrl ? "Add your performance video to generate." : !draft.base ? "First you get the scene image to approve, then it becomes your video." : "You approve each step before anything else is charged."}</p>
+          {draft.base && <Button variant="ghost" size="sm" disabled={busy} onClick={() => plateMutation.mutate(undefined)}><RefreshCw className="size-4" />Regenerate scene · {sceneCost} Aura</Button>}
+        </div>
+
+        {draft.base && <GenjutsuStep n="04" title="Your results" badge="REVIEW">
+          <PlateCard label="Base scene" plate={draft.base} motion={baseMotion} generations={generations.data?.items ?? []} busy={motionMutation.isPending} onApprove={() => approveAndAnimate("base")} approveLabel="Approve & make video" onAnimate={() => motionMutation.mutate("base")} />
+          {draft.base.approved && draft.selectedAngles.map((id) => {
+            const preset = REANGLE_PRESETS.find((item) => item.id === id);
+            if (!preset) return null;
+            const plate = draft.angles.find((item) => item.presetId === id);
+            return plate ? <PlateCard key={id} label={preset.label} plate={plate} motion={draft.motions.find((item) => item.presetId === id)} generations={generations.data?.items ?? []} busy={motionMutation.isPending} onApprove={() => approveAndAnimate(id)} approveLabel="Approve & make video" onAnimate={() => motionMutation.mutate(id)} /> : <Button key={id} variant="outline" disabled={plateMutation.isPending} onClick={() => plateMutation.mutate(id)}>Generate {preset.label} · {sceneCost} Aura</Button>;
+          })}
+        </GenjutsuStep>}
 
         <GenjutsuFinishing videoUrl={finalUrl} audioUrl={draft.audioUrl} onAudio={(file) => upload(file, "promotional-song", "audio")} />
         <EnvironmentPickerDialog open={pickerSlot !== null} onOpenChange={(v) => { if (!v) setPickerSlot(null); }}
           presets={pickerSlot === "interior" ? LUXURY_INTERIORS : environments}
           selectedId={pickerSlot === "interior" ? pickedIds.interior ?? null : envId}
           onUpload={() => { const slot = pickerSlot; setPickerSlot(null); if (!slot) return; fileRefs.current[slot]?.click(); if (slot === "location") setEnvId(null); else setPickedIds((m) => ({ ...m, [slot]: null })); }}
-          onPick={(preset) => { const slot = pickerSlot; setPickerSlot(null); if (!slot) return; if (slot === "location") setEnvId(preset.id); else setPickedIds((m) => ({ ...m, [slot]: preset.id })); setDraft((d) => ({ ...d, settings: slot in d.settings ? { ...d.settings, [slot]: preset.prompt } : d.settings })); void usePresetImage(slot, preset.image).then(() => setAutoBuild(true)).catch((error) => toast.error(error instanceof Error ? error.message : "Could not use that scene")); }} />
+          onPick={(preset) => { const slot = pickerSlot; setPickerSlot(null); if (!slot) return; if (slot === "location") setEnvId(preset.id); else setPickedIds((m) => ({ ...m, [slot]: preset.id })); setDraft((d) => ({ ...d, settings: slot in d.settings ? { ...d.settings, [slot]: preset.prompt } : d.settings })); void usePresetImage(slot, preset.image).catch((error) => toast.error(error instanceof Error ? error.message : "Could not use that scene")); }} />
         {/* Hidden inputs for the picker's "upload your own" option. */}
         {catalog.references.filter((r) => r.id === "location" || r.id === "interior").map((reference) => (
           <input key={reference.id} ref={(node) => { fileRefs.current[reference.id] = node; }} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, reference.id, "image").catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); event.target.value = ""; }} />
@@ -378,7 +465,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
         </div>
 
         <section className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {catalog.references.map((reference) => (
+          {catalog.references.filter((reference) => !reference.id.startsWith("extra_")).map((reference) => (
             <div key={reference.id} className={`reference-tile ${draft.references[reference.id] ? "workspace-active" : ""}`}>
               <input ref={(node) => { fileRefs.current[reference.id] = node; }} hidden type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, reference.id, "image").catch((error) => toast.error(error instanceof Error ? error.message : "Upload failed")); event.target.value = ""; }} />
               <Button variant="ghost" onClick={() => reference.id === "location" || reference.id === "interior" ? setPickerSlot(reference.id) : fileRefs.current[reference.id]?.click()} className="h-16 w-full justify-start overflow-hidden text-left">
@@ -412,7 +499,6 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
 
         <section className="border-t border-border pt-4">
           <h2 className="font-bold">Performance controls</h2>
-          {!compact && <RecordingReferenceGuide kind={kind} className="my-3 max-w-md" />}
           <input type="file" accept="video/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, "original-performance", "video"); }} />
           
           
@@ -422,8 +508,9 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
   );
 }
 
-function PlateCard({ label, plate, motion, generations, busy, onApprove, onAnimate }: {
+function PlateCard({ label, plate, motion, generations, busy, onApprove, onAnimate, approveLabel = "Approve" }: {
   label: string;
+  approveLabel?: string;
   plate: { url: string; approved: boolean };
   motion?: { generationId: string; previewId: string | null };
   generations: Array<{ id: string; status?: string | null; result_video_url?: string | null; error?: string | null }>;
@@ -439,5 +526,5 @@ function PlateCard({ label, plate, motion, generations, busy, onApprove, onAnima
   const labelText = previewReady
     ? (motion?.generationId === motion?.previewId ? "Approve preview · render full" : failed ? "Retry full render" : "Render full again")
     : failed ? "Retry fresh preview" : processing ? "Motion rendering…" : "Generate motion preview";
-  return <article className="grid gap-4 rounded-2xl border border-border bg-card p-4 md:grid-cols-[120px_1fr]"><img src={plate.url} alt={label} className="aspect-video w-full rounded-lg object-cover md:aspect-[3/4]" /><div><h3 className="text-lg font-bold">{label}</h3><p className="mt-2 text-sm text-muted-foreground">{plate.approved ? "Approved for continuity and motion." : "Review this plate independently."}</p>{current?.result_video_url && <video src={current.result_video_url} controls playsInline className="mt-3 max-h-72 rounded-xl" />}{failed && <p className="mt-2 text-xs text-destructive">{current?.error ?? "Motion render failed; this angle can retry independently."}</p>}<div className="mt-4 flex flex-wrap gap-2">{!plate.approved && <Button onClick={onApprove}>Approve</Button>}<Button variant="outline" disabled={!plate.approved || busy || processing} onClick={onAnimate}>{labelText}</Button>{current?.result_video_url && motion?.generationId !== motion?.previewId && <Button asChild variant="outline"><a href={current.result_video_url} download>Download render</a></Button>}</div></div></article>;
+  return <article className="grid gap-4 rounded-2xl border border-border bg-card p-4 md:grid-cols-[120px_1fr]"><img src={plate.url} alt={label} className="w-full rounded-lg object-contain" /><div><h3 className="text-lg font-bold">{label}</h3><p className="mt-2 text-sm text-muted-foreground">{plate.approved ? "Approved for continuity and motion." : "Review this plate independently."}</p>{current?.result_video_url && <video src={current.result_video_url} controls playsInline className="mt-3 max-h-72 rounded-xl" />}{failed && <p className="mt-2 text-xs text-destructive">{current?.error ?? "Motion render failed; this angle can retry independently."}</p>}<div className="mt-4 flex flex-wrap gap-2">{!plate.approved && <Button onClick={onApprove} disabled={busy}>{approveLabel}</Button>}<Button variant="outline" disabled={!plate.approved || busy || processing} onClick={onAnimate}>{labelText}</Button>{current?.result_video_url && motion?.generationId !== motion?.previewId && <Button asChild variant="outline"><a href={current.result_video_url} download>Download render</a></Button>}</div></div></article>;
 }

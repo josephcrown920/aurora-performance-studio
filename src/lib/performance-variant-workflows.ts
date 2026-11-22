@@ -4,6 +4,8 @@ export type ReferenceSlot = {
   id: string;
   label: string;
   guidance: string;
+  /** Optional roles can be left empty; the scene is built from whatever is supplied. */
+  optional?: boolean;
 };
 
 export type AnglePreset = {
@@ -34,10 +36,15 @@ export const PERFORMANCE_VARIANT_CATALOG = {
     description: "Five-role reference composition, one approved base, then continuity-locked re-angles.",
     references: [
       { id: "identity", label: "Selfie", guidance: "Clear face and identity source." },
-      { id: "outfit", label: "Outfit", guidance: "Full look, fabric and accessories." },
-      { id: "location", label: "Location", guidance: "The environment and practical lighting." },
-      { id: "composition", label: "Pose", guidance: "Body pose and camera framing." },
-      { id: "prop", label: "Car", guidance: "The exact hero car or prop to preserve." },
+      { id: "outfit", label: "Outfit", guidance: "Full look, fabric and accessories.", optional: true },
+      { id: "location", label: "Location", guidance: "The environment and practical lighting.", optional: true },
+      { id: "composition", label: "Pose", guidance: "Body pose and camera framing.", optional: true },
+      { id: "prop", label: "Car", guidance: "The exact hero car or prop to preserve.", optional: true },
+      { id: "extra_1", label: "More", guidance: "Extra style, detail or angle reference.", optional: true },
+      { id: "extra_2", label: "More", guidance: "Extra style, detail or angle reference.", optional: true },
+      { id: "extra_3", label: "More", guidance: "Extra style, detail or angle reference.", optional: true },
+      { id: "extra_4", label: "More", guidance: "Extra style, detail or angle reference.", optional: true },
+      { id: "extra_5", label: "More", guidance: "Extra style, detail or angle reference.", optional: true },
     ] satisfies ReferenceSlot[],
   },
   luxury_interior: {
@@ -51,6 +58,31 @@ export const PERFORMANCE_VARIANT_CATALOG = {
   },
 } as const;
 
-export function requiredReferenceIds(kind: PerformanceVariantKind): string[] {
-  return PERFORMANCE_VARIANT_CATALOG[kind].references.map((reference) => reference.id);
+const slotsOf = (kind: PerformanceVariantKind): readonly ReferenceSlot[] => PERFORMANCE_VARIANT_CATALOG[kind].references;
+
+/** Roles that must be filled before a scene can be built. */
+export function requiredReferenceIds(kind: PerformanceVariantKind, swap?: SwapMode): string[] {
+  const base = slotsOf(kind).filter((reference) => !reference.optional).map((reference) => reference.id);
+  if (kind !== "build_scene" || !swap) return base;
+  return [...new Set([...base, ...SWAP_MODES[swap].requires])];
 }
+
+/** Every role a draft may carry, required or optional. */
+export function allowedReferenceIds(kind: PerformanceVariantKind): string[] {
+  return slotsOf(kind).map((reference) => reference.id);
+}
+
+/** What the creator wants Genjutsu to change; each mode names the references it needs. */
+export const SWAP_MODES = {
+  person: { label: "Swap person", requires: ["identity"], direction: "Swap the person: the Character reference becomes the performer. Keep the scene, pose and camera; replace face, body and likeness with the Character reference exactly." },
+  outfit: { label: "Swap outfit", requires: ["identity", "outfit"], direction: "Swap the outfit: keep the performer's exact identity and dress them precisely in the Clothing reference, including fabric, colour and accessories." },
+  object: { label: "Swap object", requires: ["identity", "prop"], direction: "Swap the object: replace the hero object, car or product with the Props reference exactly. Keep the performer, outfit and scene unchanged." },
+  scene: { label: "Full scene", requires: ["identity"], direction: "Build the full scene: combine the Character, Clothing, Location and Props references into one cinematic performance image." },
+} as const satisfies Record<string, { label: string; requires: readonly string[]; direction: string }>;
+export type SwapMode = keyof typeof SWAP_MODES;
+export function parseSwapMode(value: string | undefined | null): SwapMode {
+  return value && value in SWAP_MODES ? (value as SwapMode) : "scene";
+}
+
+/** Draft settings that steer rendering and must not be pasted into prompts as scene text. */
+export const NON_PROMPT_SETTINGS = new Set(["resolution", "swap"]);

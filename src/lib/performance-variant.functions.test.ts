@@ -26,12 +26,27 @@ function scene(): PerformanceVariantPayload {
 }
 
 describe("performance variant server behavior", () => {
-  it("requires all five distinct Build a Scene roles and 3–5 angles", () => {
+  it("builds a scene from the character alone; other roles are optional but must stay distinct", () => {
     const valid = scene();
     expect(() => validateVariantRequirements(valid)).not.toThrow();
-    expect(() => validateVariantRequirements({ ...valid, references: { ...valid.references, prop: null } })).toThrow("prop");
+    const onlyCharacter = { ...valid, references: { identity: studio("identity") } };
+    expect(() => validateVariantRequirements(onlyCharacter)).not.toThrow();
+    expect(() => validateVariantRequirements({ ...valid, references: { ...valid.references, identity: null } })).toThrow("identity");
     expect(() => validateVariantRequirements({ ...valid, references: { ...valid.references, prop: valid.references.outfit } })).toThrow("distinct");
     expect(() => validateVariantRequirements({ ...valid, selectedAngles: ["low_angle"] })).toThrow("3–5");
+  });
+
+  it("accepts up to five extra references and rejects unknown roles", () => {
+    const valid = scene();
+    expect(() => validateVariantRequirements({ ...valid, references: { ...valid.references, extra_1: studio("e1"), extra_2: studio("e2"), extra_3: studio("e3"), extra_4: studio("e4"), extra_5: studio("e5") } })).not.toThrow();
+    expect(() => validateVariantRequirements({ ...valid, references: { ...valid.references, extra_6: studio("e6") } })).toThrow("Unexpected");
+  });
+
+  it("outfit swap needs a clothing reference and object swap needs a props reference", () => {
+    const character = { identity: studio("identity") };
+    expect(() => validateVariantRequirements({ ...scene(), references: character, settings: { swap: "outfit" } })).toThrow("outfit");
+    expect(() => validateVariantRequirements({ ...scene(), references: character, settings: { swap: "object" } })).toThrow("prop");
+    expect(() => validateVariantRequirements({ ...scene(), references: character, settings: { swap: "person" } })).not.toThrow();
   });
 
   it("requires the three Luxury Interior roles and explicit performance context", () => {

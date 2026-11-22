@@ -6,9 +6,9 @@ import { Plus } from "lucide-react";
  * a header, then numbered steps. Presentation only — the live workflow passes
  * its real controls in as children.
  */
-export function GenjutsuSheet({ subtitle = "Motion transfer · Genjutsu", children, footer }: { subtitle?: string; children: ReactNode; footer?: ReactNode }) {
+export function GenjutsuSheet({ title = "Perform Anywhere", subtitle = "Motion transfer · Genjutsu", children, footer }: { title?: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
   return <div className="gj-sheet">
-    <header className="gj-sheet-head"><strong>Perform Anywhere</strong><span>{subtitle}</span></header>
+    <header className="gj-sheet-head"><span className="gj-sheet-kicker">GENJUTSU PRO</span><strong>{title}</strong><span>{subtitle}</span></header>
     <div className="gj-sheet-body">{children}</div>
     {footer && <footer className="gj-sheet-foot">{footer}</footer>}
   </div>;

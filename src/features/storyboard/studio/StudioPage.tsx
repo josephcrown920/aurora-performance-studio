@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { ComfyAgentPanel } from "@/components/comfy/ComfyAgentPanel";
 import { Link } from "@tanstack/react-router";
-import { Download, Layers3, MessageSquare, PanelRightClose, PanelRightOpen, X, UserRound, Shirt, Shield } from "lucide-react";
+import { Download, Layers3, MessageSquare, PanelRightClose, PanelRightOpen, X, Film, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBoard, chainOrder, uid, type Edge } from "@/lib/board-store";
 import { exportBoardZip } from "@/lib/export-zip";
-import { FlowCanvas } from "./FlowCanvas";
+import { FlowCanvas, type FlowTemplate } from "./FlowCanvas";
 import { Inspector } from "./Inspector";
 import { Timeline } from "./Timeline";
 import { CharactersPanel } from "./CharactersPanel";
@@ -50,17 +50,22 @@ export function StudioPage({ canvasOnly = false }: { canvasOnly?: boolean }) {
       return {...b,edges};
     });
   }
+  function addTemplate(template: FlowTemplate) {
+    const steps: Array<Parameters<typeof addShot>[0]> = template === "perform"
+      ? [{ kind: "reference", title: "Character Lock" }, { title: "Scene 01", prompt: "Performer in a cinematic new world, preserve identity and outfit" }, { kind: "video", title: "Motion 01", videoModel: "seedance-2.5" }]
+      : [{ title: "Scene 01 · Intro" }, { title: "Scene 02 · Verse" }, { title: "Scene 03 · Hook" }, { kind: "video", title: "Motion · Hook", videoModel: "seedance-2.5" }];
+    let last: string | null = null;
+    for (const step of steps) last = addShot(step);
+    setSelectedId(last);
+  }
   if (!board) return <div className="p-8 text-muted-foreground">Loading your studio…</div>;
   const selected = board.shots.find(s => s.id === selectedId) ?? null;
   const graphVisible = canvasOnly || panel === "storyboard" || panel === "flows";
   return <main className="director-clean-shell bg-background text-foreground">
     <header className="director-clean-header border-b border-border">
-      <div className="director-clean-title"><Link to="/" className="text-lg font-semibold">Aurora</Link><input aria-label="Board title" value={board.title} onChange={e => setBoard(b => ({...b,title:e.target.value}))} className="min-w-0 bg-transparent text-sm text-muted-foreground outline-none" /></div>
+      <div className="director-clean-title"><Link to="/" className="flex items-center gap-2 text-lg font-semibold"><Workflow className="size-5 text-primary" />FlowAurora</Link><input aria-label="Board title" value={board.title} onChange={e => setBoard(b => ({...b,title:e.target.value}))} className="min-w-0 bg-transparent text-sm text-muted-foreground outline-none" /></div>
       <nav aria-label="Workspace actions" className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="outline" size="sm"><Link to="/studio" search={{ mode: undefined }} onClick={() => saveTimeline(appendCanvasVideos(loadTimeline(), board))}>Video Studio</Link></Button>
-        <Button asChild variant="outline" size="sm"><Link to="/grwm"><Shirt />Get Ready With Me</Link></Button>
-        <Button asChild variant="outline" size="sm"><Link to="/admin"><Shield />Admin</Link></Button>
-        <Button variant="outline" size="icon" title="Add character reference" aria-label="Add character reference" onClick={() => {setSelectedId(addShot({kind:"reference",title:"Character Lock"}));setInspectorOpen(true);}}><UserRound /></Button>
+        <Button asChild variant="outline" size="sm"><Link to="/studio" search={{ mode: undefined }} onClick={() => saveTimeline(appendCanvasVideos(loadTimeline(), board))}><Film />Send to editor</Link></Button>
         <Button asChild variant="outline" size="sm"><Link to="/layers"><Layers3 /> Layers</Link></Button>
         <Button variant="outline" size="icon" title="Inspector" aria-label="Inspector" aria-pressed={inspectorOpen} onClick={() => { setInspectorOpen(v => !v); setChatOpen(false); }}>{inspectorOpen ? <PanelRightClose /> : <PanelRightOpen />}</Button>
         <Button variant="outline" size="icon" title="Director" aria-label="Director" aria-pressed={chatOpen} onClick={() => {setChatOpen(v => !v);setInspectorOpen(false);}}><MessageSquare /></Button>
@@ -73,7 +78,7 @@ export function StudioPage({ canvasOnly = false }: { canvasOnly?: boolean }) {
       <div className={`director-canvas-layout ${inspectorOpen || chatOpen ? "with-inspector" : ""}`}>
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
           {graphVisible ? <>
-            <FlowCanvas board={board} selectedId={selectedId} onSelect={id => {setSelectedId(id);setInspectorOpen(!!id);setChatOpen(false);}} onMove={(id,x,y) => updateShot(id,{x,y})} onConnect={connect} onDisconnect={disconnect} onDelete={removeShot} onAdd={() => {setSelectedId(addShot({title:"New scene"}));setInspectorOpen(true);}} onAddVideo={() => {setSelectedId(addShot({kind:"video",title:"Motion shot",videoModel:"seedance-2.5"}));setInspectorOpen(true);}} />
+            <FlowCanvas board={board} selectedId={selectedId} onSelect={id => {setSelectedId(id);setInspectorOpen(!!id);setChatOpen(false);}} onMove={(id,x,y) => updateShot(id,{x,y})} onConnect={connect} onDisconnect={disconnect} onDelete={removeShot} onAdd={() => {setSelectedId(addShot({title:"New scene"}));setInspectorOpen(true);}} onAddVideo={() => {setSelectedId(addShot({kind:"video",title:"Motion shot",videoModel:"seedance-2.5"}));setInspectorOpen(true);}} onAddReference={() => {setSelectedId(addShot({kind:"reference",title:"Character Lock"}));setInspectorOpen(true);}} onTemplate={addTemplate} />
             {!canvasOnly && <Timeline board={board} selectedId={selectedId} onSelect={id => {setSelectedId(id);setInspectorOpen(true);setChatOpen(false);}} onReorder={reorder} />}
           </> : panel === "wardrobe" ? <div className="overflow-auto"><CharactersPanel board={board} onChange={characters => setBoard(b => ({...b,characters}))} /></div> : panel === "moodboard" ? <MoodboardPanel /> : panel === "layers" ? <div className="p-6"><Button asChild><Link to="/layers">Open Layers Studio</Link></Button></div> : <section className="overflow-auto p-4"><h1 className="mb-4 text-xl font-bold">Scenes</h1><div className="director-scene-grid">{chainOrder(board).map(shot => <article key={shot.id} className="overflow-hidden rounded-lg border border-border bg-card">{shot.imageUrl && <img src={shot.imageUrl} alt={shot.title} className="aspect-video w-full object-cover" />}<div className="p-3"><h2 className="text-sm font-bold">{shot.title}</h2><Button className="mt-2" size="sm" variant="outline" onClick={() => {selectPanel("storyboard");setSelectedId(shot.id);setInspectorOpen(true);}}>Open shot</Button></div></article>)}</div></section>}
         </div>

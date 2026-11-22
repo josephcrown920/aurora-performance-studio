@@ -888,6 +888,8 @@ const MotionTransferSchema = z.object({
   variantPresetId: z.string().max(100).optional(),
   prompt: z.string().max(2000).optional(),
   params: MotionParamsSchema,
+  /** Kling output resolution; 1080p is billed at the provider's higher rate. */
+  resolution: z.enum(["720p", "1080p"]).optional(),
   /** Preview-confirm gate: a succeeded preview's id unlocks the full render. */
   confirmPreviewId: z.string().uuid().optional().nullable(),
 }).refine(
@@ -1124,7 +1126,8 @@ export const generateMimicMotion = createServerFn({ method: "POST" })
       prompt: data.prompt,
       params: gated.params,
     });
-    const fullCost = computeCost({ features: ["motion"] }).total;
+    const { motionCostFor } = await import("./kie-payloads");
+    const fullCost = motionCostFor(computeCost({ features: ["motion"] }).total, data.resolution ?? "720p");
     const out = await reserveGenerationJob(
       userId,
       "motion",
@@ -1146,6 +1149,7 @@ export const generateMimicMotion = createServerFn({ method: "POST" })
         cameraMovement: data.params?.cameraMovement,
         motionType: data.params?.motionType,
         duration: gated.previewPass ? 4 : 5,
+        resolution: data.resolution ?? "720p",
       });
       if (!r.ok) {
         await refundCredits(userId, gated.previewPass ? Math.max(1, Math.ceil(fullCost * 0.5)) : fullCost, out.generationId);

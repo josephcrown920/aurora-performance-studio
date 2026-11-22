@@ -16,6 +16,7 @@ import {
   deletePasskey,
 } from "@/lib/webauthn.functions";
 import { SiteFooter } from "@/components/SiteFooter";
+import { AuraBalanceCard } from "@/components/billing/AuraBalanceCard";
 
 export const Route = createLazyFileRoute("/settings")({ component: SettingsPage });
 
@@ -234,6 +235,8 @@ function SettingsPage() {
           </div>
           <div className="text-sm text-muted-foreground">{user.email}</div>
         </section>
+
+        <AuraBalanceCard />
 
         {/* Sign-in methods (Face ID / fingerprint) */}
         <section className="aurora-card rounded-2xl p-5 space-y-4">
