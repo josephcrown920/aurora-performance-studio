@@ -32,19 +32,59 @@ const PROOF_REELS = [
 function ProofReelPlayer() {
   const [index, setIndex] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [visible, setVisible] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  useEffect(() => { void videoRef.current?.play().catch(() => {}); }, [index]);
-  const next = () => setIndex(i => (i + 1) % PROOF_REELS.length);
-  return <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-900 shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)]">
-    <video key={PROOF_REELS[index].src} ref={videoRef} src={PROOF_REELS[index].src}
-      autoPlay muted={!soundOn} playsInline preload="metadata" controls
-      onEnded={next} className="aspect-video w-full object-contain" />
-    <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0c0b13] px-3 py-2 text-xs text-white">
+  const containerRef = useRef<HTMLDivElement>(null);
+  const next = () => { setPlaying(false); setIndex(i => (i + 1) % PROOF_REELS.length); };
+
+  // Only start when the showcase is visible; muted inline playback is required by iOS.
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") { setVisible(true); return; }
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.15 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = !soundOn;
+    if (!visible) { video.pause(); setPlaying(false); return; }
+    const attempt = () => { void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); };
+    attempt();
+    video.addEventListener("canplay", attempt);
+    return () => video.removeEventListener("canplay", attempt);
+  }, [index, visible, soundOn]);
+
+  const toggleSound = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = soundOn;
+    setSoundOn(!soundOn);
+    void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+  };
+
+  return <div ref={containerRef} className="relative w-full overflow-hidden bg-[#09070f] shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)] sm:rounded-3xl sm:border sm:border-white/10">
+    <div className="relative h-[min(70vh,650px)] min-h-[350px] w-full overflow-hidden bg-black sm:h-[min(65vh,650px)]">
+      {/* Soft edge-to-edge fill preserves the original portrait framing without black bars. */}
+      <video aria-hidden="true" tabIndex={-1} muted playsInline autoPlay loop
+        src={PROOF_REELS[index].src} className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-3xl opacity-50" />
+      <video key={PROOF_REELS[index].src} ref={videoRef} src={PROOF_REELS[index].src}
+        autoPlay muted playsInline preload="auto" disablePictureInPicture
+        onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        className="absolute inset-0 h-full w-full object-contain" aria-label={PROOF_REELS[index].label} />
+      {!playing && <button type="button" onClick={() => { void videoRef.current?.play().then(() => setPlaying(true)).catch(() => {}); }}
+        className="absolute inset-0 z-10 grid place-items-center bg-black/15 text-white" aria-label="Play showcase video">
+        <span className="rounded-full bg-black/60 px-6 py-4 text-lg font-semibold backdrop-blur-sm">▶ Play</span>
+      </button>}
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0c0b13] px-4 py-3 text-xs text-white">
       <span className="font-semibold">{PROOF_REELS[index].label}</span>
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => { setSoundOn(v => !v); void videoRef.current?.play().catch(() => {}); }}
-          className="rounded-full border border-white/20 px-3 py-1.5" aria-label={soundOn ? "Mute showcase" : "Enable showcase sound"}>{soundOn ? "Mute" : "Enable sound"}</button>
-        <button type="button" onClick={next} className="rounded-full border border-white/20 px-3 py-1.5">Next video</button>
+        <button type="button" onClick={toggleSound} className="rounded-full border border-white/20 px-3 py-2" aria-label={soundOn ? "Mute showcase" : "Enable showcase sound"}>{soundOn ? "Mute" : "Enable sound"}</button>
+        <button type="button" onClick={next} className="rounded-full border border-white/20 px-3 py-2">Next video</button>
       </div>
     </div>
   </div>;
@@ -722,9 +762,9 @@ function LandingPage() {
         </div>
       </header>
 
-      <section className="border-b border-white/8 bg-[#08080e] px-5 py-12">
-        <ScrollReveal className="mx-auto max-w-5xl">
-          <div className="mb-5 text-center">
+      <section className="border-b border-white/8 bg-[#08080e] py-12">
+        <ScrollReveal className="mx-auto w-full max-w-5xl">
+          <div className="mb-5 px-5 text-center">
             <span className="text-xs font-bold uppercase tracking-[0.3em] text-[#a78bfa]">See it in action</span>
             <h2 className="mt-2 text-3xl font-semibold text-white">A real Aurora output, from direction to delivery.</h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">
