@@ -74,7 +74,7 @@ function ProofReelPlayer() {
       <video key={PROOF_REELS[index].src} ref={videoRef} src={PROOF_REELS[index].src}
         autoPlay muted playsInline preload="auto" disablePictureInPicture
         onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        className="absolute inset-0 h-full w-full object-cover" aria-label={PROOF_REELS[index].label} />
+        className="absolute inset-0 h-full w-full object-cover object-top" aria-label={PROOF_REELS[index].label} />
       {!playing && <button type="button" onClick={() => { void videoRef.current?.play().then(() => setPlaying(true)).catch(() => {}); }}
         className="absolute inset-0 z-10 grid place-items-center bg-black/15 text-white" aria-label="Play showcase video">
         <span className="rounded-full bg-black/60 px-6 py-4 text-lg font-semibold backdrop-blur-sm">▶ Play</span>
