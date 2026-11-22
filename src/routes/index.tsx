@@ -23,6 +23,33 @@ import {
   ONBOARDING_BONUS_AURA,
 } from "@/lib/pricing";
 
+const PROOF_REELS = [
+  { label: "Artist Performance", src: "/__l5e/assets-v1/3b471d8b-1c44-4d0d-9848-651cd5b67cd7/artist-performance-demo_1080p.mp4" },
+  { label: "Perform Anywhere", src: "/__l5e/assets-v1/f8388914-80b3-4566-b6f9-3aa204eb2148/perform-anywhere-demo_1080p.mp4" },
+  { label: "Motion Reference", src: "/__l5e/assets-v1/115da10a-8510-4232-9bf2-3badfcda4d85/motion-reference-demo_1080p.mp4" },
+] as const;
+
+function ProofReelPlayer() {
+  const [index, setIndex] = useState(0);
+  const [soundOn, setSoundOn] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => { void videoRef.current?.play().catch(() => {}); }, [index]);
+  const next = () => setIndex(i => (i + 1) % PROOF_REELS.length);
+  return <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-900 shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)]">
+    <video key={PROOF_REELS[index].src} ref={videoRef} src={PROOF_REELS[index].src}
+      autoPlay muted={!soundOn} playsInline preload="metadata" controls
+      onEnded={next} className="aspect-video w-full object-contain" />
+    <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0c0b13] px-3 py-2 text-xs text-white">
+      <span className="font-semibold">{PROOF_REELS[index].label}</span>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => { setSoundOn(v => !v); void videoRef.current?.play().catch(() => {}); }}
+          className="rounded-full border border-white/20 px-3 py-1.5" aria-label={soundOn ? "Mute showcase" : "Enable showcase sound"}>{soundOn ? "Mute" : "Enable sound"}</button>
+        <button type="button" onClick={next} className="rounded-full border border-white/20 px-3 py-1.5">Next video</button>
+      </div>
+    </div>
+  </div>;
+}
+
 const PRICE_IMAGE = computeCost({ features: ["image"] }).total;
 const PRICE_MOTION = computeCost({ features: ["motion"] }).total;
 const PRICE_PERFORMANCE = computeCost({
@@ -704,15 +731,7 @@ function LandingPage() {
               Watch the kind of cinematic performance Aurora is built to take from a creative brief to the feed.
             </p>
           </div>
-          <div className="overflow-hidden rounded-3xl border border-white/10 bg-zinc-900 shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)]">
-            <DemoMedia
-              asset={DEMO_ASSETS.landing.walkthrough}
-              autoPlay={false}
-              controls
-              priority
-              className="aspect-video w-full object-cover"
-            />
-          </div>
+          <ProofReelPlayer />
         </ScrollReveal>
       </section>
 
