@@ -105,11 +105,7 @@ export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
     getItem: async (key) => {
       // Sent with GET and REMOVE so an editor that never cached this session can check or revoke it.
       const local = readLocal(key);
-      // A valid same-origin session is authoritative. An editor preview broker
-      // can lag behind token refresh or hold an older logout tombstone.
-      // Never let a stale cross-frame reply evict an existing local session.
-      if (local !== null && local !== undefined) return local;
-      let res = await request('lovable-preview-auth:get', key);
+      let res = await request('lovable-preview-auth:get', key, local ?? undefined);
       if (!res && firstGet) {
         await new Promise<void>((resolve) => setTimeout(resolve, RETRY_DELAY));
         res = await request('lovable-preview-auth:get', key, local ?? undefined);
@@ -128,12 +124,16 @@ export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
         }
         return res.value;
       }
-      return readLocal(key) ?? null;
+      return localStorage.getItem(key);
     },
     setItem: (key, value) => {
-      try { localStorage.setItem(key, value); } catch { /* Broker still persists if local storage is blocked. */ }
-      return request('lovable-preview-auth:set', key, value).then(() => {});
-
+      localStorage.setItem(key, value);
+      return request('lovable-preview-auth:set', key, value).then((res) => {
+        if (res?.ok && res.value !== null && localStorage.getItem(key) === value) {
+          if (res.value === '') localStorage.removeItem(key);
+          else localStorage.setItem(key, res.value);
+        }
+      });
     },
     removeItem: (key) => {
       const local = readLocal(key);
