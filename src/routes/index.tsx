@@ -54,13 +54,6 @@ const UGCAdsSection = lazy(() =>
 const ModelSpotlight = lazy(() =>
   import("@/components/landing/ModelSpotlight").then((m) => ({ default: m.ModelSpotlight })),
 );
-const PerformAnywhereWorkspace = lazy(() =>
-  import("@/components/performance/PerformAnywhereWorkspace").then((m) => ({ default: m.PerformAnywhereWorkspace })),
-);
-function LandingPerformAnywhere() {
-  const [grwm, setGrwm] = useState(false);
-  return <section aria-label="Perform Anywhere" className="relative z-10"><Suspense fallback={null}><PerformAnywhereWorkspace embedded hideWorlds grwm={grwm} onExperienceChange={setGrwm} /></Suspense></section>;
-}
 const StudioWorldsShowcase = lazy(() =>
   import("@/components/landing/StudioWorldsShowcase").then((m) => ({ default: m.StudioWorldsShowcase })),
 );
@@ -758,7 +751,6 @@ function LandingPage() {
         </div>
       </div>
 
-      <LandingPerformAnywhere />
       <Suspense fallback={null}><StudioWorldsShowcase /></Suspense>
 
       {/* ── Process ─────────────────────────────────────────────────────── */}
