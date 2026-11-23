@@ -1,3 +1,8 @@
+## Nov 23 bounded connected-repository repair
+- [x] Audit sign-in/session persistence and reproduce entry/navigation failures without provider calls. Stored session survived Chromium recreation/reload; Safari/Android long-term persistence not proven. Scene reference upload already opened correctly.
+- [x] Repair verified frontend wiring in Create, Perform Anywhere, Soul and PureMix; preserve approved designs and protected directories. Fixed Soul upload target/error recovery, scene-load failure recovery, video-upload success state, PureMix playback/error state and Settings sign-out cache teardown.
+- [x] Run focused tests and signed-in browser checks, commit fixes, report changed files and exact remaining blockers. 43 focused tests passed; automatic typecheck/build OK and signed-in desktop/mobile checks passed. Retained JS e2e execution blocked by absent Chromium revision 1243; equivalent Python Playwright checks passed. No paid calls.
+
 ## Nov 23 FlowAurora reference
 - [x] Import the actual Remix of FlowAurora Canvas into Studio, retaining Aurora generation and editor handoffs. Original graph, assets, fonts and tool arrangement imported; existing streaming agent retained with graph/notebook context. Transparent removal stays disabled; direct agent graph mutation and paid rendering not verified.
 - [x] Verify desktop/mobile Canvas editing and capture complete screenshots; no paid renders for this design import. Signed-in create/rename/reload/delete checked, no phone overflow or page errors, eleven focused tests passed.

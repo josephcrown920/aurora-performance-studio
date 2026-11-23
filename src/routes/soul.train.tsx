@@ -15,6 +15,10 @@ export const Route = createFileRoute("/soul/train")({
     meta: [
       { title: "Train Your Soul — Aurora" },
       { name: "description", content: "Upload at least 10 photos to train an identity-locked face LoRA." },
+      { property: "og:title", content: "Train Your Soul — Aurora" },
+      { property: "og:description", content: "Upload your character's photos and manage identity training in Soul Studio." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: `${CANONICAL_ORIGIN}/soul/train` },
       featureVisibilityRobotsMeta(loaderData),
     ],

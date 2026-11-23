@@ -17,6 +17,8 @@ import {
 } from "@/lib/webauthn.functions";
 import { SiteFooter } from "@/components/SiteFooter";
 import { AuraBalanceCard } from "@/components/billing/AuraBalanceCard";
+import { Button } from "@/components/ui/button";
+import { signOutAndClearSession } from "@/lib/auth-sign-out";
 
 export const Route = createLazyFileRoute("/settings")({ component: SettingsPage });
 
@@ -45,6 +47,7 @@ function SettingsPage() {
   const disconnectFn = useServerFn(disconnectTiktok);
 
   const [connecting, setConnecting] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth", search: authNextSearch() });
@@ -546,17 +549,30 @@ function SettingsPage() {
 
         {/* Sign out */}
         <section className="aurora-card rounded-2xl p-5">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            disabled={signingOut}
             onClick={async () => {
-              const { supabase: sb } = await import("@/integrations/supabase/client");
-              await sb.auth.signOut();
-              navigate({ to: "/" });
+              setSigningOut(true);
+              try {
+                const { supabase: sb } = await import("@/integrations/supabase/client");
+                await signOutAndClearSession({
+                  cancelQueries: () => qc.cancelQueries(),
+                  clearQueries: () => qc.clear(),
+                  signOut: () => sb.auth.signOut(),
+                  navigateToAuth: () => navigate({ to: "/auth", replace: true }),
+                });
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "Could not sign out. Try again.");
+              } finally {
+                setSigningOut(false);
+              }
             }}
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-destructive"
           >
-            <LogOut className="size-4" /> Sign out
-          </button>
+            <LogOut className="size-4" /> {signingOut ? "Signing out…" : "Sign out"}
+          </Button>
         </section>
       </main>
 

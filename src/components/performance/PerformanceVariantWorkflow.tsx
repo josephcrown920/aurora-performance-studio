@@ -58,6 +58,8 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
   const [draft, setDraft] = useState(() => initial(kind, mode));
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const pendingAnimate = useRef<string | null>(null);
   const animateRef = useRef<((presetId: string) => void) | null>(null);
@@ -115,15 +117,22 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
 
   useEffect(() => {
     if (!user) return;
+    let active = true;
+    setReady(false);
+    setLoadError(null);
     loadFn({ data: { kind, mode } }).then((result) => {
+      if (!active) return;
       // Never pre-fill a demo portrait: the server only accepts the creator's own uploads.
       const loaded = result.payload ?? initial(kind, mode);
       // Colors Studio: the palette picked on the page is the scene location.
       setDraft(studioLocation ? { ...loaded, settings: { ...loaded.settings, location: studioLocation } } : loaded);
       setRevision(result.revision);
       setReady(true);
-    }).catch((error) => toast.error(error instanceof Error ? error.message : "Could not load workflow"));
-  }, [user, kind, mode, studioLocation]);
+    }).catch((error) => {
+      if (active) setLoadError(error instanceof Error ? error.message : "Could not load workflow");
+    });
+    return () => { active = false; };
+  }, [user?.id, kind, mode, studioLocation, loadAttempt]);
 
   useEffect(() => {
     if (!ready || !user) return;
@@ -273,8 +282,9 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
   const finishedMotion = draft.motions.find((item) => item.generationId !== item.previewId && generations.data?.items.some((g) => g.id === item.generationId && !!g.result_video_url && ["succeeded", "complete"].includes(g.status ?? "")));
   const finalUrl = finishedMotion ? generations.data?.items.find((g) => g.id === finishedMotion.generationId)?.result_video_url : null;
   async function uploadTake(file: File) {
-    setLocalTake(URL.createObjectURL(file));
     await upload(file, "original-performance", "video");
+    setLocalTake(URL.createObjectURL(file));
+    setTakeRatio(null);
   }
 
   // Depth Anything runs in the browser on a frame of the creator's take, then
@@ -331,6 +341,11 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
   }
 
   if (mode === "anywhere") {
+    if (loadError) return <div role="alert" className="space-y-3 border border-destructive/40 p-4">
+      <p className="text-sm text-destructive">Your scene couldn't be loaded: {loadError}</p>
+      <Button variant="outline" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Retry loading scene</Button>
+    </div>;
+    if (!ready) return <div role="status" className="flex items-center gap-2 p-4 text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading your saved scene…</div>;
     const labels: Record<string, [string, string]> = {
       identity: ["Character", "Face & likeness"], outfit: ["Clothing", "Outfit to wear"], location: ["Location", "World or background"],
       composition: ["Pose", "Body & framing"], prop: ["Props", "Car, product, object"], interior: ["Interior", "Car or jet cabin"],

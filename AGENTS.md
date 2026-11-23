@@ -44,3 +44,4 @@
 - Admin accounts (user_roles admin) bypass Aura charges inside the reserve/release/deduct database functions, so every generation path is free for admins without per-feature checks.
 - Passkey (Face ID) origins list Aurora's Lovable hosts explicitly in webauthn-origins; passkeys bind to the exact host, so a missing host silently breaks Face ID sign-in there.
 - Non-public /api/* server routes call requireApiUser (api-auth.server); the browser fetch wrapper in src/lib/api-fetch-auth.ts attaches the bearer token automatically, so new routes stay protected without per-caller changes.
+- Settings sign-out uses auth-sign-out to cancel protected queries, clear their cache and replace navigation with /auth; this prevents stale account data and misleading success on sign-out failure.

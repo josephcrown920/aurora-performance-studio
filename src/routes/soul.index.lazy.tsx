@@ -33,8 +33,9 @@ function SoulDashboard() {
 
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [trainingId, setTrainingId] = useState<string | null>(null);
 
-  const { data: souls = [], isLoading } = useQuery({
+  const { data: souls = [], isLoading, error, refetch } = useQuery({
     queryKey: ["souls"],
     queryFn: () => listFn(),
     refetchInterval: (query) =>
@@ -57,6 +58,8 @@ function SoulDashboard() {
   };
 
   const handleRetrain = async (soulId: string) => {
+    if (trainingId) return;
+    setTrainingId(soulId);
     try {
       const res = await trainFn({ data: { soulId } });
       if (!res.ok) throw new Error(res.error);
@@ -64,6 +67,8 @@ function SoulDashboard() {
       qc.invalidateQueries({ queryKey: ["souls"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't start training");
+    } finally {
+      setTrainingId(null);
     }
   };
 
@@ -101,6 +106,11 @@ function SoulDashboard() {
       {isLoading ? (
         <div className="flex justify-center py-10">
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : error ? (
+        <div role="alert" className="space-y-3 border border-destructive/40 p-4">
+          <p className="text-sm text-destructive">{error instanceof Error ? error.message : "Couldn't load your characters."}</p>
+          <Button variant="outline" onClick={() => void refetch()}>Retry loading characters</Button>
         </div>
       ) : souls.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[color:var(--border-strong)] p-10 text-center">
@@ -146,9 +156,13 @@ function SoulDashboard() {
                       </Link>
                     </Button>
                   </>
+                ) : soul.status === "pending" ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/soul/train" search={{ soulId: soul.id }}>Upload photos</Link>
+                  </Button>
                 ) : (
-                  <Button size="sm" variant="outline" onClick={() => handleRetrain(soul.id)}>
-                    {soul.status === "pending" ? "Upload photos" : "Retry"}
+                  <Button size="sm" variant="outline" disabled={trainingId !== null || (soul.status === "training" && !soul.stale)} onClick={() => handleRetrain(soul.id)}>
+                    {trainingId === soul.id ? "Starting training…" : soul.status === "training" && !soul.stale ? "Training…" : "Retry"}
                   </Button>
                 )}
                 {soul.status === "pending" && (

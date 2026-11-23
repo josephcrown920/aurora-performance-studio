@@ -35,12 +35,26 @@ function SoulTrainPage() {
   const [uploading, setUploading] = useState(false);
   const [training, setTraining] = useState(false);
 
-  const { data: souls = [] } = useQuery({ queryKey: ["souls"], queryFn: () => listFn(), enabled: !search.soulId });
-  const { data: soul, isLoading } = useQuery({
+  const { data: souls = [], isLoading: listLoading, error: listError, refetch: retryList } = useQuery({ queryKey: ["souls"], queryFn: () => listFn(), enabled: !search.soulId });
+  const { data: soul, isLoading, error, refetch } = useQuery({
     queryKey: ["soul", search.soulId],
-    queryFn: () => getFn({ data: { soulId: search.soulId! } }),
+    queryFn: () => {
+      if (!search.soulId) throw new Error("Pick a character first.");
+      return getFn({ data: { soulId: search.soulId } });
+    },
     enabled: !!search.soulId,
   });
+
+  if (error || listError) {
+    const failure = error ?? listError;
+    return <div role="alert" className="space-y-3 border border-destructive/40 p-4">
+      <p className="text-sm text-destructive">{failure instanceof Error ? failure.message : "Couldn't load this character."}</p>
+      <Button variant="outline" onClick={() => void (search.soulId ? refetch() : retryList())}>Retry loading character</Button>
+      <Button asChild variant="ghost"><Link to="/soul">Back to Soul Studio</Link></Button>
+    </div>;
+  }
+
+  if (!search.soulId && listLoading) return <Loader2 className="mx-auto size-6 animate-spin text-muted-foreground" aria-label="Loading characters" />;
 
   if (!search.soulId) {
     return (
