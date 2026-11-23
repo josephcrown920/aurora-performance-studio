@@ -1,14 +1,14 @@
 ## Nov 22 request
-- [ ] Capture before screenshots of the current menu and bottom bar for the designer.
-- [ ] Regroup the menu: one Perform Anywhere section, no duplicates, clean sections.
-- [ ] GuyStudio: cleaner arrangement and new font.
-- [ ] Add Kie image editing models (Qwen Edit, Nano Banana 2/Pro, Flux 2, GPT Image 1.5, Ideogram Character, Grok) with real per-model dispatch.
-- [ ] Show the same logo model picker across features (Perform Anywhere motion, Imagine, Lip Sync).
-- [ ] TikTok30: fix character consistency (identity model routing).
-- [ ] MCP: correct name/title, add useful tools, check sign-in for connectors, extract manifest.
-- [ ] Run a real signed-in generation now.
-- [ ] Move card text below the video so the full-height video fits (uploaded screenshots IMG_6101-6103).
-- [ ] Full screenshots of every changed screen in Files.
+- [x] Capture before screenshots of the current menu and bottom bar for the designer.
+- [x] Regroup the menu: one Perform Anywhere section, no duplicates, clean sections.
+- [x] GuyStudio: cleaner arrangement and new font.
+- [x] Add Kie image editing models (Qwen Edit, Nano Banana 2/Pro, Flux 2, GPT Image 1.5, Ideogram Character, Grok) with real per-model dispatch.
+- [x] Show the same logo model picker across features (Perform Anywhere motion, Imagine, Lip Sync).
+- [x] TikTok30: fix character consistency (identity model routing).
+- [x] MCP: correct name/title, add useful tools, check sign-in for connectors, extract manifest.
+- [x] Run a real signed-in generation now.
+- [x] Move card text below the video so the full-height video fits (uploaded screenshots IMG_6101-6103).
+- [x] Full screenshots of every changed screen in Files.
 
 - [x] Perform Anywhere create panel: references on top (multiple), swap modes, prompt, 720p/1080p, Generate button; remove recording-reference photos; videos fill their boxes.
 - [x] Imagine studio: fill empty state with tool cards and real Aurora examples.
