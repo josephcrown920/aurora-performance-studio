@@ -1,3 +1,8 @@
+## Nov 23 landing-page content enhancement
+- [ ] Improve homepage copy, service descriptions, truthful trust/reviews, metadata and conversion links without replacing approved sections or changing prices.
+- [ ] Integrate and verify the existing contact delivery; show pending configuration if unavailable, without backend edits.
+- [ ] Run focused tests and desktop/phone browser checks, inspect automatic build/typecheck, commit and report files, SHA and blockers; do not publish.
+
 ## Nov 23 execution batch 2
 - [x] Repair verifiable Perform Anywhere validation/upload/recovery and Soul reference handling without paid calls. Added pre-upload decoding, per-slot progress/locks, preserved-input errors, failed-job retries, shared Luxury/Colors loading recovery, Soul batch refresh and private reference previews.
 - [x] Audit PureMix, Hound Dog, Ads, AI VFX and navigation; repair safe frontend defects. Fixed default Studio entry, native VFX cutout busy state, PureMix render race, hidden Ads export redirect/status errors, shared Ads and Soul Library links. FlowAurora and protected directories unchanged.
