@@ -17,6 +17,34 @@
 @import "@fontsource/plus-jakarta-sans/800.css";
 @source "../src";
 
+@theme inline {
+  --color-holo-violet: var(--holo-violet);
+  --color-holo-cyan: var(--holo-cyan);
+  --color-holo-magenta: var(--holo-magenta);
+  --color-holo-amber: var(--holo-amber);
+}
+
+/* Original FlowAurora palette, limited to its imported Canvas. */
+.flowaurora-source {
+  --background: oklch(0.115 0.02 285);
+  --foreground: oklch(0.96 0.005 280);
+  --card: oklch(0.155 0.026 285);
+  --primary: oklch(0.67 0.21 300);
+  --primary-foreground: oklch(0.98 0.005 280);
+  --secondary: oklch(0.2 0.03 290);
+  --muted: oklch(0.2 0.028 290);
+  --muted-foreground: oklch(0.66 0.03 285);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --holo-violet: oklch(0.67 0.25 300);
+  --holo-cyan: oklch(0.8 0.14 200);
+  --holo-magenta: oklch(0.68 0.26 350);
+  --holo-amber: oklch(0.83 0.14 80);
+  --flow-grid: oklch(0.1 0.018 285);
+  --flow-grid-rule: oklch(1 0 0 / 4%);
+  --flow-node-shadow: 0 12px 28px oklch(0 0 0 / 30%);
+}
+
 /* Scoped reference treatments; shared workflow and editor controls stay native. */
 .luxury-cover, .layers-reference-cover {
   --reference-scrim: #09070dd9;

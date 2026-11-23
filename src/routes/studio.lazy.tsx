@@ -1,6 +1,5 @@
 // @ts-nocheck
 import { authNextSearch } from "@/lib/auth-return-path";
-import { StudioPage as NodeWorkspace } from "@/features/storyboard/studio/StudioPage";
 import { GuyStudio } from "@/features/guy-studio/GuyStudio";
 import { CodexStudio } from "@/features/codex-editor/CodexStudio";
 import { PerformAnywhereWorkspace } from "@/components/performance/PerformAnywhereWorkspace";
@@ -84,7 +83,7 @@ export const Route = createLazyFileRoute("/studio")({ component: StudioWorkspace
 function StudioWorkspace() {
   const { mode } = Route.useSearch();
   const [grwm, setGrwm] = useState(false);
-  if (mode === "canvas") return <NodeWorkspace canvasOnly />;
+  if (mode === "canvas") return <ClientOnly fallback={<p role="status">Opening Canvas…</p>}><GuyStudio initialMode="canvas" /></ClientOnly>;
   // The complete GUI Video Editor is the primary Video Agent workspace.
   if (mode === "codex") return <ClientOnly fallback={<p role="status">Opening studio…</p>}><CodexStudio /></ClientOnly>;
   if (!mode || mode === "edit") return <ClientOnly fallback={<p role="status">Opening Video Agent…</p>}><GuyStudio key={mode ?? "start"} initialMode={mode === "edit" ? "edit" : "start"} /></ClientOnly>;

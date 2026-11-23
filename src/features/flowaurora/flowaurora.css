@@ -1,0 +1,14 @@
+/* Source-faithful FlowAurora surfaces; theme values live in the global tokens. */
+.flowaurora-source { background:var(--background); color:var(--foreground); min-width:0; width:100%; font-family:"Space Grotesk",sans-serif; letter-spacing:0; }
+.guy-studio .flowaurora-source .font-display { font-family:"Archivo Black",sans-serif; }
+.flowaurora-source .font-head { font-family:"Archivo",sans-serif; }
+.flowaurora-source :is(button,input,textarea,select,p,h1) { letter-spacing:0; }
+.flowaurora-source .glass { background:color-mix(in oklab,var(--card) 62%,transparent); border:1px solid var(--border); backdrop-filter:blur(20px) saturate(140%); }
+.flowaurora-source .glass-strong { background:color-mix(in oklab,var(--card) 88%,transparent); border:1px solid var(--input); backdrop-filter:blur(28px) saturate(150%); }
+.flowaurora-source .canvas-grid { background-color:var(--flow-grid); background-image:linear-gradient(var(--flow-grid-rule) 1px,transparent 1px),linear-gradient(90deg,var(--flow-grid-rule) 1px,transparent 1px); background-size:36px 36px; }
+.flowaurora-source [data-node-id] { box-shadow:var(--flow-node-shadow); }
+.flowaurora-source .canvas-grid svg { max-width:none; overflow:visible; }
+.flowaurora-source .flow-agent-dock { flex-shrink:0; border-top:1px solid var(--border); background:color-mix(in oklab,var(--card) 88%,transparent); padding:12px; }
+.flowaurora-source .flow-agent-dock > div { max-height:240px; overflow-y:auto; }
+.flowaurora-source .flow-agent-dock textarea { min-height:44px; }
+@media(max-width:640px) { .flowaurora-source > div { padding:16px 12px; } .flowaurora-source header > div:last-child { gap:6px; } }

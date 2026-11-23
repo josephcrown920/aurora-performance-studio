@@ -96,7 +96,7 @@ import { generateImage, generateVideo, urlToBlob } from "@/lib/guy/generate";
 import { renderTimeline, download } from "@/lib/guy/export";
 import { isDraftMode, setDraftMode } from "@/lib/guy/generate";
 import { LipSync } from "@/components/guy/LipSync";
-import { NodeCanvas } from "@/components/guy/NodeCanvas";
+import { FlowAuroraCanvas } from "@/features/flowaurora/FlowAuroraCanvas";
 import { LayerStudio } from "@/components/guy/LayerStudio";
 import { cn } from "@/lib/utils";
 import { Terminal, vfxClass } from "@/components/guy/Terminal";
@@ -1188,13 +1188,12 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
       ) : mode === "creative" ? (
         <CreativeTools initialTab={comfyFirst ? "comfy" : "moodboards"} onAsset={addAsset} onPerform={() => setMode("perform")} onCanvas={() => setMode("canvas")} onLayers={() => setMode("layers")} onWorkflows={() => setMode("workflows")} onAsk={(task) => { setMode("edit"); setAgent("orchestrator"); setBrief(task); }} />
       ) : mode === "canvas" ? (
-        <main className="grid flex-1 gap-2 p-2 sm:p-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <NodeCanvas motion={motion} onAsset={addAsset} />
-          <aside aria-label="Canvas agent" className="flex flex-col gap-3 rounded-lg border border-border glass-panel p-3">
-            <p className="flex items-center gap-1.5 text-xs font-semibold"><Bot className="size-3.5 text-accent" /> Canvas agent</p>
-            <p className="text-[11px] text-muted-foreground">Ask for shots, looks or a full sequence. It sees your images and sends results to Generations and the timeline.</p>
-            <CreativeChat messages={msgs} brief={brief} setBrief={setBrief} busy={busy} send={(t) => send(t, "orchestrator")} onAttach={(f) => void ingest(f)} references={assets.map((a) => a.name)} /><ComfyAgentPanel brief={brief} onOutput={({ url, kind, name }) => { if (kind === "image" || kind === "video") addAsset(url, kind, name, true); }} />
-          </aside>
+        <main className="min-w-0 flex-1">
+          <FlowAuroraCanvas onAsset={addAsset} renderAgent={(context) => <aside aria-label="Canvas agent" className="flow-agent-dock">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold"><Bot className="size-3.5 text-holo-violet" /> Studio Agent</p>
+            <CreativeChat messages={msgs} brief={brief} setBrief={setBrief} busy={busy} send={(t) => send(`${t}\n\nCanvas context:\n${context}`, "orchestrator")} onAttach={(f) => void ingest(f)} references={assets.map((a) => a.name)} />
+            <details className="mt-2"><summary className="cursor-pointer text-xs text-muted-foreground">ComfyUI workflows</summary><ComfyAgentPanel brief={brief} onOutput={({ url, kind, name }) => { if (kind === "image" || kind === "video") addAsset(url, kind, name, true); }} /></details>
+          </aside>} />
         </main>
       ) : mode === "workflows" ? (
         <main className="flex-1 p-2 sm:p-3">

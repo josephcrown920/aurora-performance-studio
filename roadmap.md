@@ -1,3 +1,7 @@
+## Nov 23 FlowAurora reference
+- [x] Import the actual Remix of FlowAurora Canvas into Studio, retaining Aurora generation and editor handoffs. Original graph, assets, fonts and tool arrangement imported; existing streaming agent retained with graph/notebook context. Transparent removal stays disabled; direct agent graph mutation and paid rendering not verified.
+- [x] Verify desktop/mobile Canvas editing and capture complete screenshots; no paid renders for this design import. Signed-in create/rename/reload/delete checked, no phone overflow or page errors, eleven focused tests passed.
+
 ## Nov 22 request
 - [x] Capture before screenshots of the current menu and bottom bar for the designer.
 - [x] Regroup the menu: one Perform Anywhere section, no duplicates, clean sections.
@@ -192,7 +196,7 @@
 - [ ] Verify customer Paystack checkout and Aura fulfilment end-to-end; credential success alone is not payment proof.
 - [ ] Enable requested crypto checkout alongside Paystack; blocked on NOWPayments merchant credentials and callback verification. Stripe remains excluded.
 - [x] Perform Anywhere ending uses the actual LipSyncStudio (same as /lipsync)
-- [ ] Canvas must match the real FlowAurora design — blocked: waiting for FlowAurora access or screenshots
+- [x] Canvas now uses the supplied Remix of FlowAurora source screen; no longer blocked on project access.
 - [x] Perform Anywhere motion model picker: Kling 2.6, Seedance 2.0 Mini, Seedance 2.5, Wan 2.2, MiniMax Hailuo (OmniHuman in Lip Sync); Seedance 2.5 Flash motion ID unconfirmed
 - [x] Homepage showcase: first video card matches the other two
 - [ ] Sign-in must be remembered between visits — blocked: waiting on where it happens (Lovable app, Safari, home screen, Android)
@@ -201,7 +205,7 @@
 ## Nov 23 request
 - [x] Real generated tool-card photos on Imagine page
 - [x] Streaming confirmed (Video Agent chat, GuyStudio agents)
-- [ ] Canvas redesign to match FlowAurora (needs that project shared into this workspace)
+- [x] Canvas design imported from the shared Remix of FlowAurora project into Studio.
 - [ ] Sidebar fixes (need specifics from user)
 - [ ] Ads studio richer with photos
 - [ ] Real in-app TikTok30 batch test
