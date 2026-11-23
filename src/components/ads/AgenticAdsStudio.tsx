@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bot, Check, ExternalLink, Upload, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AGE_RANGES, INTERESTS, MIN_DAILY, NATIVE, planCampaigns, type NativePlatform, type Targeting } from "@/lib/ads/platforms";
+import { validateVisualMedia } from "@/lib/media-input";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const CTAS = ["Listen now", "Learn more", "Watch more", "Follow", "Send WhatsApp message", "Shop now", "Sign up", "Book now"];
@@ -11,7 +12,7 @@ const chip = (on: boolean) => `rounded-full border px-3 py-1.5 text-xs font-semi
 export function AgenticAdsStudio() {
   const [platform, setPlatform] = useState<NativePlatform>("tiktok");
   const def = NATIVE[platform];
-  const [objective, setObjective] = useState(def.objectives[0]!.id);
+  const [objective, setObjective] = useState(def.objectives[0]?.id ?? "traffic");
   const [name, setName] = useState("New single — launch");
   const [step, setStep] = useState(0);
   const [t, setT] = useState<Targeting>({ locations: ["United States"], ages: ["18-24", "25-34"], gender: "all", interests: ["Hip-hop & rap"], advantage: true });
@@ -25,34 +26,49 @@ export function AgenticAdsStudio() {
   const [postUrl, setPostUrl] = useState("");
   const [text, setText] = useState("");
   const [headline, setHeadline] = useState("");
-  const [cta, setCta] = useState(CTAS[0]!);
+  const [cta, setCta] = useState(CTAS[0] ?? "Listen now");
   const [link, setLink] = useState("");
   const [pick, setPick] = useState<string | null>(null);
+  const [creativeError, setCreativeError] = useState("");
+  const [creativeBusy, setCreativeBusy] = useState(false);
+  useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
+  async function uploadCreative(next: File) {
+    setCreativeBusy(true);
+    setCreativeError("");
+    try {
+      const kind = next.type.startsWith("video/") ? "video" : "image";
+      await validateVisualMedia(next, kind);
+      setFile({ url: URL.createObjectURL(next), video: kind === "video", name: next.name });
+    } catch (error) { setCreativeError(error instanceof Error ? error.message : "This creative couldn't be opened."); }
+    finally { setCreativeBusy(false); }
+  }
 
   const steps = [def.levels[0], def.levels[1], def.levels[2], "Review & publish"];
   const plans = useMemo(() => planCampaigns(platform, objective, daily, days, t), [platform, objective, daily, days, t]);
-  const chosen = plans.find((p) => p.id === pick) ?? plans[0]!;
-  const obj = def.objectives.find((o) => o.id === objective) ?? def.objectives[0]!;
+  const chosen = plans.find((p) => p.id === pick) ?? plans[0];
+  const obj = def.objectives.find((o) => o.id === objective) ?? def.objectives[0];
   const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
-  const choosePlatform = (p: NativePlatform) => { setPlatform(p); setObjective(NATIVE[p].objectives[0]!.id); setPlaces([]); };
+  const choosePlatform = (p: NativePlatform) => { setPlatform(p); setObjective(NATIVE[p].objectives[0]?.id ?? "traffic"); setPlaces([]); };
   const addLoc = () => { const v = loc.trim(); if (v && !t.locations.includes(v)) setT({ ...t, locations: [...t.locations, v] }); setLoc(""); };
   const suggestCopy = () => {
     setText(text || "New music out now 🔥 Tap in before everyone else does.");
     setHeadline(headline || "Stream the new single");
-    toast.success("Agent wrote a hook-first caption");
+    toast.message("Sample caption added — review before exporting");
   };
 
   const copyPlan = async () => {
+    if (!chosen || !obj) return;
     const s = `${def.manager} setup\n${def.levels[0]}: ${name} · Objective: ${obj.label}\n${def.levels[1]}: ${t.advantage ? "Advantage/automatic audience" : "Manual audience"} · Locations: ${t.locations.join(", ")} · Ages: ${t.ages.join(", ") || "All"} · Gender: ${t.gender} · Interests: ${t.interests.join(", ") || "None"}\nPlacements: ${autoPlace ? "Automatic" : places.join(", ")}\nBudget: ${budgetType === "daily" ? `$${daily}/day for ${days} days` : `$${daily * days} lifetime over ${days} days`} · Bid: ${chosen.bid}\n${def.levels[2]}: ${headline} — ${text} · CTA: ${cta}${link ? ` · ${link}` : ""}${postUrl ? `\nSpark post: ${postUrl}` : ""}\nProjected: ~${fmt(chosen.results)} ${obj.unit}, reach ~${fmt(chosen.reach)}, $${chosen.cpr} per result`;
     try { await navigator.clipboard.writeText(s); toast.success("Setup copied — paste into " + def.manager); } catch { toast.message(s); }
   };
 
+  if (!chosen || !obj) return <p role="alert">Campaign planning options are unavailable.</p>;
   return (
     <section className="mx-auto max-w-5xl px-4 pb-8 pt-20">
       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">Aurora Ads Agent</p>
       <h1 className="mt-2 text-4xl font-black uppercase tracking-tight sm:text-6xl">Create campaign.</h1>
-      <p className="mt-3 max-w-xl text-muted-foreground">Same steps as {def.manager}. The agent picks the cheapest way to hit your goal at every step.</p>
+      <p role="status" className="mt-3 max-w-xl text-muted-foreground">Planning and creative export only. Aurora does not publish, pay for, or optimize live campaigns. Forecasts are benchmark estimates, not connected account results.</p>
 
       <div className="mt-6 flex flex-wrap gap-2">
         {(Object.keys(NATIVE) as NativePlatform[]).map((p) => <button key={p} type="button" className={chip(platform === p)} onClick={() => choosePlatform(p)}>{NATIVE[p].label}</button>)}
@@ -101,7 +117,7 @@ export function AgenticAdsStudio() {
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-6 text-center hover:border-primary">
               {file ? (file.video ? <video src={file.url} muted autoPlay loop playsInline className="max-h-56 rounded-lg" /> : <img src={file.url} alt="Ad creative" className="max-h-56 rounded-lg" />) : <Upload className="size-6 text-primary" />}
               <span className="font-semibold">{file ? file.name : "Upload video or photo"}</span><span className="text-xs text-muted-foreground">9:16 vertical video works best</span>
-              <input type="file" accept="video/*,image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFile({ url: URL.createObjectURL(f), video: f.type.startsWith("video"), name: f.name }); }} />
+              <input type="file" accept="video/*,image/*" disabled={creativeBusy} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void uploadCreative(f); }} />
             </label>
             <div className="space-y-3">
               {platform === "tiktok_spark" && <label className="block text-sm font-semibold">Post link or Spark code<input value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://www.tiktok.com/@you/video/…" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label>}
@@ -109,9 +125,11 @@ export function AgenticAdsStudio() {
               <label className="block text-sm font-semibold">Headline<input value={headline} onChange={(e) => setHeadline(e.target.value)} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label>
               <label className="block text-sm font-semibold">Call to action<select value={cta} onChange={(e) => setCta(e.target.value)} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">{CTAS.map((c) => <option key={c}>{c}</option>)}</select></label>
               <label className="block text-sm font-semibold">{platform === "whatsapp" ? "WhatsApp number" : "Destination URL"}<input value={link} onChange={(e) => setLink(e.target.value)} placeholder={platform === "whatsapp" ? "+1 555 000 0000" : "https://open.spotify.com/…"} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label>
-              <Button type="button" variant="outline" onClick={suggestCopy}><Bot className="size-4" /> Agent: write my copy</Button>
+              <Button type="button" variant="outline" onClick={suggestCopy}><Bot className="size-4" /> Use sample copy</Button>
             </div>
           </div>
+          {creativeBusy && <p role="status" className="text-sm text-muted-foreground">Checking creative…</p>}
+          {creativeError && <p role="alert" className="text-sm text-destructive">{creativeError} Your previous creative was kept.</p>}
         </>}
 
         {step === 3 && <>
@@ -127,7 +145,7 @@ export function AgenticAdsStudio() {
           <p className="text-xs text-muted-foreground">Estimates from public music-campaign benchmarks. Actual results are set by {def.manager}.</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={copyPlan}><Check className="size-4" /> Copy full setup</Button>
-            <Button type="button" variant="outline" asChild><a href={def.url} target="_blank" rel="noreferrer">Publish & pay in {def.manager} <ExternalLink className="size-4" /></a></Button>
+            <Button type="button" variant="outline" asChild><a href={def.url} target="_blank" rel="noreferrer">Open {def.manager} <ExternalLink className="size-4" /></a></Button>
           </div>
         </>}
 

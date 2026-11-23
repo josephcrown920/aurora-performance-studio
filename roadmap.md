@@ -1,3 +1,13 @@
+## Nov 23 execution batch 2
+- [x] Repair verifiable Perform Anywhere validation/upload/recovery and Soul reference handling without paid calls. Added pre-upload decoding, per-slot progress/locks, preserved-input errors, failed-job retries, shared Luxury/Colors loading recovery, Soul batch refresh and private reference previews.
+- [x] Audit PureMix, Hound Dog, Ads, AI VFX and navigation; repair safe frontend defects. Fixed default Studio entry, native VFX cutout busy state, PureMix render race, hidden Ads export redirect/status errors, shared Ads and Soul Library links. FlowAurora and protected directories unchanged.
+- [x] Run focused tests and signed-in browser checks, inspect automatic build results, commit and report exact changes. 107 focused tests pass; signed-in no-cost Python browser checks pass with no page errors; automatic typecheck/build OK. Full suite: 1709 pass, 55 fail, 2 skipped; failing provider/billing/MCP/storage/build-protection tests outside this batch left unchanged.
+- [ ] Soul production training/reference deletion: FAL_KEY absent; individual reference-removal endpoint absent, so no deceptive delete control added.
+- [ ] PureMix production mastering: separate Python-capable worker and owner-scoped hosted adapter missing; LANDR_MASTERING_API_KEY absent. Local preview is not production mastering.
+- [ ] Hound Dog live operation: existing system watchdog requires external cron/scheduler and Worker-compatible remediation; current route imports child_process and depends on local processes/build snapshots. Backend-owned code untouched; live operation not invoked or proven.
+- [ ] Ads live integration: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_ADVERTISER_ID and TIKTOK_MARKETING_ACCESS_TOKEN absent; planner has no campaign-submit/optimization adapter. No live campaigns or provider calls tested.
+- [ ] AI VFX production proof: local effect application verified; AI renders, background-removal completion and rendered-export effect fidelity remain untested under this batch's no-paid-call restriction.
+
 ## Nov 23 bounded connected-repository repair
 - [x] Audit sign-in/session persistence and reproduce entry/navigation failures without provider calls. Stored session survived Chromium recreation/reload; Safari/Android long-term persistence not proven. Scene reference upload already opened correctly.
 - [x] Repair verified frontend wiring in Create, Perform Anywhere, Soul and PureMix; preserve approved designs and protected directories. Fixed Soul upload target/error recovery, scene-load failure recovery, video-upload success state, PureMix playback/error state and Settings sign-out cache teardown.

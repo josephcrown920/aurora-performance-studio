@@ -37,6 +37,8 @@ function PureMixStudio() {
   const audio = useRef<HTMLAudioElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const objectUrls = useRef<string[]>([]);
+  const renderLock = useRef(false);
+  const fileRevision = useRef(0);
   useEffect(() => () => objectUrls.current.forEach(URL.revokeObjectURL), []);
   useEffect(() => {
     if (!sourceUrl) return;
@@ -62,8 +64,10 @@ function PureMixStudio() {
   }, [sourceUrl]);
   function load(next?: File) {
     if (!next) return;
+    if (!next.size) { setError("This audio file is empty. Choose another file."); return; }
     if (!next.type.startsWith("audio/") && !/\.(wav|mp3|m4a|flac|ogg)$/i.test(next.name)) { setError("Choose a supported audio file.");return; }
     const url=URL.createObjectURL(next);objectUrls.current.push(url);
+    fileRevision.current += 1;
     setFile(next);setSourceUrl(url);setRenderUrl("");setPreviewProcessed(false);setError("");setPlaying(false);
   }
   function changeStem(index: number, patch: Partial<Stem>) {setStems(old=>old.map((s,i)=>i===index?{...s,...patch}:s));}
@@ -74,7 +78,9 @@ function PureMixStudio() {
     setMessages(old=>[...old,{role:"user",text},{role:"agent",text:"I suggested the "+target+" target and updated the available controls. This assistant currently uses local rules, not an LLM or an automated mix engine."}]);setPrompt("");
   }
   async function renderPreview() {
-    if(!file||busy)return;
+    if(!file||renderLock.current)return;
+    renderLock.current = true;
+    const revision = fileRevision.current;
     setBusy(true);setError("");
     try {
       const ctx=new AudioContext();let input:AudioBuffer;
@@ -90,8 +96,9 @@ function PureMixStudio() {
       const str=(p:number,s:string)=>{for(let i=0;i<s.length;i++)v.setUint8(p+i,s.charCodeAt(i));};
       str(0,"RIFF");v.setUint32(4,wav.byteLength-8,true);str(8,"WAVE");str(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,out.sampleRate,true);v.setUint32(28,out.sampleRate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);str(36,"data");v.setUint32(40,out.length*channels*2,true);
       let p=44;for(let i=0;i<out.length;i++)for(let ch=0;ch<channels;ch++){const s=Math.max(-1,Math.min(1,out.getChannelData(ch)[i]));v.setInt16(p,s<0?s*32768:s*32767,true);p+=2;}
+      if (revision !== fileRevision.current) return;
       const url=URL.createObjectURL(new Blob([wav],{type:"audio/wav"}));objectUrls.current.push(url);setRenderUrl(url);setPreviewProcessed(true);
-    }catch(e){setError(e instanceof Error?e.message:"Unable to process audio.");}finally{setBusy(false);}
+    }catch(e){if (revision === fileRevision.current) setError(e instanceof Error?e.message:"Unable to process audio.");}finally{renderLock.current=false;setBusy(false);}
   }
   const panel="rounded-[26px] border border-white/15 bg-white/[0.055] shadow-[0_18px_70px_rgba(0,0,0,.25)] backdrop-blur-2xl";
   const button="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/15 disabled:opacity-40";
@@ -101,6 +108,7 @@ function PureMixStudio() {
       <div className="flex gap-2"><button className={button} onClick={()=>setAgentOpen(v=>!v)}>{agentOpen?<PanelRightClose size={17}/>:<PanelRightOpen size={17}/>}</button><label className="flex cursor-pointer items-center gap-2 rounded-2xl bg-violet-500 px-4 py-3 text-sm font-bold"><Upload size={17}/> Upload Song<input type="file" accept="audio/*,.wav,.flac,.m4a" className="hidden" onChange={e=>load(e.target.files?.[0])}/></label></div>
     </header>
     <FeatureTopBox feature="puremix" className="mx-auto mb-6 mt-0 max-w-[1600px] sm:mx-auto" />
+    <p role="status" className="mx-auto mb-4 max-w-[1600px] text-sm text-muted-foreground">Local preview available · Production PureMix worker not connected to this workspace. No hosted mastering job is submitted here.</p>
     <div className="mx-auto grid max-w-[1600px] gap-4 lg:grid-cols-[210px_minmax(0,1fr)_auto]">
       <nav className={panel+" h-fit p-3"} aria-label="Audio studio workspaces"><p className="px-3 py-3 text-xs uppercase tracking-widest text-white/40">Workspaces</p>{stages.map(({id,label,icon:Icon})=><button key={id} onClick={()=>setStage(id)} aria-current={stage===id?"page":undefined} className={"mb-2 flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm "+(stage===id?"bg-violet-500/30 text-violet-100":"text-white/65 hover:bg-white/10")}><Icon size={18}/>{label}</button>)}<div className="mt-5 rounded-2xl bg-black/25 p-3 text-xs leading-5 text-white/50">Separation requires a dedicated stem model. Mixing and mastering are independent workspaces.</div></nav>
       <section className="min-w-0 space-y-4">

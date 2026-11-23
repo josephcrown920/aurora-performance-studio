@@ -102,6 +102,7 @@ const _PROMOTION_FEATURES: Feature[] = [
 
 // ── Content & ads ──────────────────────────────────────────────────────────
 const CONTENT_FEATURES: Feature[] = [
+  { to: "/ads",             label: "Aurora Ads",      icon: TrendingUp },
   { to: "/ugc",             label: "UGC Ads",         icon: Megaphone },
   { to: "/ugc-line",        label: "Content Line",    icon: Layers },
   { to: "/avatar",          label: "Talking Avatars", icon: UserCircle2 },

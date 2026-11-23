@@ -18,8 +18,8 @@ function SoulLibraryPage() {
   const listSoulsFn = useServerFn(listSouls);
   const listJobsFn = useServerFn(listSoulVideoJobs);
 
-  const { data: souls = [], isLoading: soulsLoading } = useQuery({ queryKey: ["souls"], queryFn: () => listSoulsFn() });
-  const { data: jobs = [], isLoading: jobsLoading } = useQuery<SoulVideoJobRow[]>({
+  const { data: souls = [], isLoading: soulsLoading, error: soulsError, refetch: retrySouls } = useQuery({ queryKey: ["souls"], queryFn: () => listSoulsFn() });
+  const { data: jobs = [], isLoading: jobsLoading, error: jobsError, refetch: retryJobs } = useQuery<SoulVideoJobRow[]>({
     queryKey: ["soul-video-jobs"],
     queryFn: () => listJobsFn({ data: {} }),
   });
@@ -30,7 +30,7 @@ function SoulLibraryPage() {
         <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-white">
           <Sparkles className="size-4" /> Souls
         </h2>
-        {soulsLoading ? (
+        {soulsError ? <div role="alert" className="space-y-2 text-sm text-destructive"><p>Your characters couldn't be loaded.</p><Button variant="outline" onClick={() => void retrySouls()}>Retry characters</Button></div> : soulsLoading ? (
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
         ) : souls.length === 0 ? (
           <p className="text-sm text-muted-foreground">No souls trained yet.</p>
@@ -40,6 +40,7 @@ function SoulLibraryPage() {
               <li key={s.id} className="rounded-xl border border-[color:var(--border-strong)] p-3">
                 <p className="truncate font-medium text-white">{s.name}</p>
                 <p className="text-xs text-muted-foreground">{s.status}</p>
+                <Button asChild variant="link" size="sm"><Link to="/soul/train" search={{ soulId: s.id }}>View references</Link></Button>
               </li>
             ))}
           </ul>
@@ -53,7 +54,7 @@ function SoulLibraryPage() {
         <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-white">
           <VideoIcon className="size-4" /> Videos
         </h2>
-        {jobsLoading ? (
+        {jobsError ? <div role="alert" className="space-y-2 text-sm text-destructive"><p>Your video history couldn't be loaded.</p><Button variant="outline" onClick={() => void retryJobs()}>Retry video history</Button></div> : jobsLoading ? (
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
         ) : jobs.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[color:var(--border-strong)] p-6 text-center">

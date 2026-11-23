@@ -45,3 +45,7 @@
 - Passkey (Face ID) origins list Aurora's Lovable hosts explicitly in webauthn-origins; passkeys bind to the exact host, so a missing host silently breaks Face ID sign-in there.
 - Non-public /api/* server routes call requireApiUser (api-auth.server); the browser fetch wrapper in src/lib/api-fetch-auth.ts attaches the bearer token automatically, so new routes stay protected without per-caller changes.
 - Settings sign-out uses auth-sign-out to cancel protected queries, clear their cache and replace navigation with /auth; this prevents stale account data and misleading success on sign-out failure.
+- Validate visual media through the shared browser-only media-input helpers before storage writes; failed decoding must preserve existing references.
+- Soul reference previews use owner-keyed signed storage reads, and partial upload batches always refresh the existing character; no frontend-only reference deletion is allowed.
+- Mount Ads creative-export queries only when that panel opens; the public planning form must not redirect visitors through hidden authenticated content.
+- Treat bare /studio and ?mode=edit as the same editor instance; a default cover screen must not hide native effects or reset the editing session.

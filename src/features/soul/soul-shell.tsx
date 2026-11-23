@@ -19,6 +19,7 @@ const TABS = [
   { to: "/soul/train", label: "Train" },
   { to: "/soul/generate", label: "Generate" },
   { to: "/soul/generate/video", label: "Video" },
+  { to: "/soul/library", label: "Library" },
   { to: "/soul/vibe", label: "Vibe Matcher" },
 ] as const;
 
@@ -112,6 +113,7 @@ export function SoulShell({ children }: { children: ReactNode }) {
             <Link
               key={tab.to}
               to={tab.to}
+              aria-current={pathname === tab.to ? "page" : undefined}
               className={cn(
                 "rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
                 pathname === tab.to

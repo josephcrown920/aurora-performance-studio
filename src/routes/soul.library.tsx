@@ -11,6 +11,10 @@ export const Route = createFileRoute("/soul/library")({
     meta: [
       { title: "Library — Aurora Soul" },
       { name: "description", content: "Your trained souls and generated videos." },
+      { property: "og:title", content: "Library — Aurora Soul" },
+      { property: "og:description", content: "Review your private character references and generated video history in Aurora Soul Studio." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: `${CANONICAL_ORIGIN}/soul/library` },
       featureVisibilityRobotsMeta(loaderData),
     ],

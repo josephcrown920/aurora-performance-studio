@@ -1818,16 +1818,18 @@ function Editor({ initialMode }: { initialMode: StudioMode }) {
               <div className="space-y-2 text-xs">
                 <p className="text-[10px] text-muted-foreground">VFX & presets — applies to the clip under the playhead, or your first clip.</p>
                 <Button variant="outline" size="sm" className="w-full gap-1 text-[11px]" disabled={!!cutoutBusy} onClick={() => {
+                  if (cutoutBusy) return;
                   const target = videoClip ?? clips.find((c) => c.track.startsWith("V"));
                   const a = target && assets.find((x) => x.id === target.assetId);
                   if (!target || !a || a.kind !== "image") { setFxNote("Background removal works on photo clips — put the playhead over one."); return; }
+                  setCutoutBusy(a.id);
                   setFxNote(`Removing background from ${target.name}…`);
                   void removeImageBackground(a.url).then((url) => {
                     const cut: Asset = { id: uid(), name: `${a.name.replace(/\.[^.]+$/, "")}_cutout.png`, kind: "image", url, dur: a.dur, generated: true };
                     setAssets((x) => [...x, cut]);
                     setClips((cs) => cs.map((c) => c.id === target.id ? { ...c, assetId: cut.id } : c));
                     setFxNote(`Background removed from ${target.name}.`);
-                  }).catch((e) => setFxNote(e instanceof Error ? e.message : "Background removal failed."));
+                  }).catch((e) => setFxNote(e instanceof Error ? e.message : "Background removal failed.")).finally(() => setCutoutBusy(null));
                 }}><Scissors className="size-3" /> Remove background from clip</Button>
                 <div className="grid grid-cols-2 gap-2">
                   {PRESETS.map((p) => (

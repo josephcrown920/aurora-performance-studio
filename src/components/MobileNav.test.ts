@@ -119,6 +119,12 @@ describe("MobileNav global Director's Room boundary", () => {
   }, 15_000);
 });
 describe("MobileNav grouping", () => {
+  test("Ads is reachable in both menus without a duplicate destination", () => {
+    const branches = getGlobalMobileNavBranches({ isAdmin: false });
+    for (const sections of [branches.desktop, branches.mobileDrawer]) {
+      expect(sections.flatMap((section) => section.features).filter((feature) => feature.to === "/ads")).toHaveLength(1);
+    }
+  });
   test("every destination appears once in the menu", () => {
     const { mobileDrawer } = getGlobalMobileNavBranches();
     const routes = mobileDrawer.flatMap((s) => s.features.map((f) => f.to));

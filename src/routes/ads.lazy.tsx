@@ -31,9 +31,11 @@ import { exportAdCreativeZip, META_PLACEMENTS, type AdAssetKind } from "@/lib/ad
 import { PageSpinner } from "@/components/PageSpinner";
 import { AuthRedirect } from "@/components/AuthRedirect";
 import { AgenticAdsStudio } from "@/components/ads/AgenticAdsStudio";
+import { Button } from "@/components/ui/button";
 
 function AdsPage() {
-  return <div className="min-h-screen bg-background text-foreground"><AgenticAdsStudio /><details className="mx-auto max-w-5xl px-4 pb-16"><summary className="cursor-pointer text-sm font-semibold text-muted-foreground">Or export a finished Aurora creative</summary><AdsStudioPage /></details></div>;
+  const [exportOpen, setExportOpen] = useState(false);
+  return <div className="min-h-screen bg-background text-foreground"><AgenticAdsStudio /><details onToggle={(event) => setExportOpen(event.currentTarget.open)} className="mx-auto max-w-5xl px-4 pb-16"><summary className="cursor-pointer text-sm font-semibold text-muted-foreground">Or export a finished Aurora creative</summary>{exportOpen && <AdsStudioPage />}</details></div>;
 }
 
 export const Route = createLazyFileRoute("/ads")({ component: AdsPage });
@@ -280,7 +282,7 @@ function AdsStudioPage() {
         {gallery.isLoading ? (
           <div className="flex min-h-80 items-center justify-center rounded-3xl border border-border bg-card"><Loader2 className="size-7 animate-spin text-primary" /></div>
         ) : gallery.isError ? (
-          <div role="alert" className="rounded-3xl border border-destructive/40 bg-destructive/10 p-8 text-sm text-destructive">Your gallery could not be loaded. Refresh the page and try again.</div>
+          <div role="alert" className="space-y-3 rounded-md border border-destructive/40 bg-destructive/10 p-8 text-sm text-destructive"><p>Your gallery could not be loaded.</p><Button variant="outline" onClick={() => void gallery.refetch()}>Retry gallery</Button></div>
         ) : !assets.length ? (
           <section className="rounded-3xl border border-border bg-card p-8">
             <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Sparkles className="size-6" /></div>
@@ -357,7 +359,8 @@ function AdsStudioPage() {
                     </div>
                     {!selected.result_video_url ? <div role="alert" className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-200">Spark Ads requires a finished video. Choose a video from the creative rail above.</div> : null}
                     {sparkAvailability.isLoading ? <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Checking TikTok connection…</div> : null}
-                    {!sparkAvailability.isLoading && !sparkAvailability.data?.connected ? (
+                    {sparkAvailability.isError && <div role="alert" className="mt-4 space-y-2 text-sm text-destructive"><p>TikTok connection status couldn't be checked.</p><Button variant="outline" onClick={() => void sparkAvailability.refetch()}>Retry TikTok status</Button></div>}
+                    {!sparkAvailability.isLoading && !sparkAvailability.isError && !sparkAvailability.data?.connected ? (
                       <div className="mt-4 rounded-2xl border border-border bg-muted/40 p-4">
                         <p className="text-sm font-medium">TikTok is not connected</p>
                         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{sparkAvailability.data?.reason ?? "Connect an account to request Spark authorization codes. You can still export the In-Feed fallback below."}</p>
