@@ -24,7 +24,7 @@ export function FinalCTA() {
             </span>
           </h2>
           <p className="text-white/70 mt-5 max-w-xl mx-auto">
-            Join 12,000+ artists using Aurora to turn tracks into scroll-stopping music videos — lip-synced, beat-matched and ready for TikTok. No studio, no crew, no CapCut.
+            Turn your tracks and ideas into finished visuals — video, images, performance, lip sync and audio in one workspace.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link

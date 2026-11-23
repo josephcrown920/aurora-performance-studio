@@ -136,6 +136,12 @@ const AdminLandingEditor = lazy(() =>
 const PricingSection = lazy(() =>
   import("@/components/landing/PricingSection").then((m) => ({ default: m.PricingSection })),
 );
+const HeroContactForm = lazy(() =>
+  import("@/components/landing/HeroContactForm").then((m) => ({ default: m.HeroContactForm })),
+);
+const ServicesGrid = lazy(() =>
+  import("@/components/landing/ServicesGrid").then((m) => ({ default: m.ServicesGrid })),
+);
 const FinalCTA = lazy(() =>
   import("@/components/landing/FinalCTA").then((m) => ({ default: m.FinalCTA })),
 );
@@ -765,6 +771,24 @@ function LandingPage() {
         </div>
       </header>
 
+      <section aria-label="Contact Aurora" className="border-b border-white/8 bg-[#08080e] px-5 py-10">
+        <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-[0.3em] text-[#a78bfa]">Talk to Aurora</span>
+            <h2 className="mt-2 text-3xl font-semibold text-white">Your studio, without the studio bill.</h2>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">AI video, images, performance and motion, lip sync, audio and editing in one workspace for musicians, filmmakers, creators and agencies.</p>
+            <ul className="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.15em] text-zinc-300">
+              {["Private account storage", "Secure sign-in", "Multiple AI models", "Pay-as-you-go Aura credits"].map((b) => (
+                <li key={b} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5"><Check className="size-3 text-[#8b5cf6]" />{b}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <Suspense fallback={null}><HeroContactForm /></Suspense>
+          </div>
+        </div>
+      </section>
+
       <section className="border-b border-white/8 bg-[#08080e] px-5 py-12">
         <ScrollReveal className="mx-auto max-w-5xl">
           <div className="mb-5 text-center">
@@ -1012,25 +1036,12 @@ function LandingPage() {
         </Link>
       </section>
 
-      {/* ── Testimonials (sample quotes — replace with real artist quotes) ── */}
-      <section aria-label="What artists say" className="py-20 px-5 border-t border-white/5">
-        <span className="text-xs font-bold uppercase tracking-[0.3em] text-[#8b5cf6]">Artists on Aurora</span>
-        <h2 className="mt-3 text-4xl font-semibold leading-tight">Made by creators, for creators.</h2>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-          {[
-            { q: "I shot one take on my phone and had a full music video concept by the evening.", n: "Independent artist", r: "Lagos" },
-            { q: "Perform Anywhere put me in a Rolls-Royce without leaving my bedroom.", n: "Afrobeats singer", r: "London" },
-            { q: "TikTok 30 gave me a month of content from one song. My streams doubled.", n: "Rapper", r: "Accra" },
-            { q: "Lip sync and multi-angle shots look like a real crew filmed it.", n: "Music producer", r: "Atlanta" },
-            { q: "Mastering with PureMix and editing in Studio — everything in one place.", n: "Label A&R", r: "Johannesburg" },
-            { q: "My character looks the same in every shot. That consistency sold me.", n: "Visual creator", r: "Toronto" },
-          ].map((t) => (
-            <li key={t.q} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <p className="text-sm leading-relaxed text-zinc-200">“{t.q}”</p>
-              <p className="mt-3 text-xs font-semibold text-zinc-400">{t.n} · {t.r}</p>
-            </li>
-          ))}
-        </ul>
+      <Suspense fallback={null}><ServicesGrid /></Suspense>
+
+      <section aria-label="Reviews" className="py-20 px-5 border-t border-white/5">
+        <span className="text-xs font-bold uppercase tracking-[0.3em] text-[#8b5cf6]">Reviews</span>
+        <h2 className="mt-3 text-4xl font-semibold leading-tight">Creator reviews are coming.</h2>
+        <p className="mt-3 max-w-xl text-sm text-zinc-400">We only show reviews from real Aurora creators. Made something with Aurora? Send us a note above and we may feature it, with your permission.</p>
       </section>
 
       <Suspense fallback={null}><PricingSection /></Suspense>
