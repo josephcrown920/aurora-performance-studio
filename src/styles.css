@@ -24,6 +24,33 @@
   --color-holo-amber: var(--holo-amber);
 }
 
+/* Visual Studio tokens are scoped; existing editors retain their approved themes. */
+.visual-studio-theme {
+  --background: oklch(0.13 0 0);
+  --foreground: oklch(0.98 0 0);
+  --card: oklch(0.18 0 0);
+  --card-foreground: var(--foreground);
+  --muted: oklch(0.23 0.008 280);
+  --muted-foreground: oklch(0.68 0.015 280);
+  --secondary: oklch(0.27 0.009 280);
+  --secondary-foreground: var(--foreground);
+  --primary: oklch(0.84 0.17 135);
+  --primary-foreground: oklch(0.16 0.015 135);
+  --accent: oklch(0.25 0.018 280);
+  --accent-foreground: var(--foreground);
+  --border: oklch(1 0 0 / 14%);
+  --input: var(--border);
+  --ring: var(--primary);
+  --destructive: oklch(0.75 0.15 20);
+  --visual-glass: oklch(0.13 0 0 / 78%);
+  --visual-grid: oklch(1 0 0 / 4%);
+  --visual-prism: linear-gradient(110deg, var(--holo-cyan), var(--holo-violet), var(--holo-magenta), var(--holo-amber));
+  --holo-cyan: oklch(0.8 0.14 200);
+  --holo-violet: oklch(0.67 0.25 300);
+  --holo-magenta: oklch(0.68 0.26 350);
+  --holo-amber: oklch(0.83 0.14 80);
+}
+
 /* Original FlowAurora palette, limited to its imported Canvas. */
 .flowaurora-source {
   --background: oklch(0.115 0.02 285);

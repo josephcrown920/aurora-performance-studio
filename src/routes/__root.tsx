@@ -306,6 +306,7 @@ function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isIsolated = pathname === "/nexusarb" || pathname.startsWith("/nexusarb/");
   const isVideoAgent = pathname === "/video-agent" || pathname.startsWith("/video-agent/");
+  const isVisualStudio = pathname === "/visual-studio";
   // /agent is the Aurora Prime director workspace — it IS the agent chat, so the
   // floating Aurora Prime bubble would put two agents on the same page.
   const isPrimeAgent = pathname === "/agent" || pathname.startsWith("/agent/");
@@ -376,7 +377,7 @@ function RootComponent() {
             </SiteImagesProvider>
             <Toaster />
             <DesignSkinApplier />
-            {!isVideoAgent && !isPrimeAgent && !isFullScreenEditor && !isNodeWorkspace && <AuroraChatbot />}
+            {!isVideoAgent && !isVisualStudio && !isPrimeAgent && !isFullScreenEditor && !isNodeWorkspace && <AuroraChatbot />}
             <AdminHotkey />
             {!isFullScreenEditor && <BackButton />}
             <ReferralAttacher />

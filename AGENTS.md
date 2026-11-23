@@ -49,3 +49,4 @@
 - Soul reference previews use owner-keyed signed storage reads, and partial upload batches always refresh the existing character; no frontend-only reference deletion is allowed.
 - Mount Ads creative-export queries only when that panel opens; the public planning form must not redirect visitors through hidden authenticated content.
 - Treat bare /studio and ?mode=edit as the same editor instance; a default cover screen must not hide native effects or reset the editing session.
+- Visual Studio owns an account-scoped browser draft and reference cache, and submits only through the existing quote/orchestrate credit-reserved API; this preserves billing, admin rules and preview approval without a competing editor or unbilled provider proxy.

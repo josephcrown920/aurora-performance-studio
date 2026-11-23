@@ -805,6 +805,9 @@ const OrchestrateSchema = z.object({
   duration: z.number().int().min(3).max(15).optional(),
   resolution: z.enum(["480p", "720p", "1080p", "2160p"]).optional(),
   model: z.string().max(120).optional(),
+  // Visual Studio must not silently substitute models or discard uploaded references.
+  pinnedModelOnly: z.boolean().optional(),
+  editStrict: z.boolean().optional(),
   voiceId: z.string().max(120).optional(),
   // HeyGen Video Agent (task #274): portrait vs landscape avatar video. The
   // heygen adapter reads r.params.orientation; other providers ignore it.
@@ -984,6 +987,8 @@ export const orchestrateGenerate = createServerFn({ method: "POST" })
       duration: effDuration,
       resolution: effResolution,
       model: data.model,
+      pinnedModelOnly: data.pinnedModelOnly,
+      editStrict: data.editStrict,
       params:
         data.voiceId || data.orientation
           ? {

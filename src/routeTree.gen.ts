@@ -96,6 +96,7 @@ import { Route as VideoAgentClassicRouteImport } from './routes/video-agent-clas
 import { Route as VideoAgentEditRouteImport } from './routes/video-agent-edit'
 import { Route as VideoAgentProcessRouteImport } from './routes/video-agent-process'
 import { Route as VideoEditorRouteImport } from './routes/video-editor'
+import { Route as VisualStudioRouteImport } from './routes/visual-studio'
 import { Route as WorkflowsRouteImport } from './routes/workflows'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AdminAssetsRouteImport } from './routes/admin.assets'
@@ -674,6 +675,11 @@ const VideoEditorRoute = VideoEditorRouteImport.update({
   path: '/video-editor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VisualStudioRoute = VisualStudioRouteImport.update({
+  id: '/visual-studio',
+  path: '/visual-studio',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/visual-studio.lazy').then((d) => d.Route))
 const WorkflowsRoute = WorkflowsRouteImport.update({
   id: '/workflows',
   path: '/workflows',
@@ -1476,6 +1482,7 @@ export interface FileRoutesByFullPath {
   '/video-agent-edit': typeof VideoAgentEditRoute
   '/video-agent-process': typeof VideoAgentProcessRoute
   '/video-editor': typeof VideoEditorRoute
+  '/visual-studio': typeof VisualStudioRoute
   '/workflows': typeof WorkflowsRoute
   '/beat-reel': typeof BeatReelLazyRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -1698,6 +1705,7 @@ export interface FileRoutesByTo {
   '/video-agent-edit': typeof VideoAgentEditRoute
   '/video-agent-process': typeof VideoAgentProcessRoute
   '/video-editor': typeof VideoEditorRoute
+  '/visual-studio': typeof VisualStudioRoute
   '/workflows': typeof WorkflowsRoute
   '/beat-reel': typeof BeatReelLazyRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -1922,6 +1930,7 @@ export interface FileRoutesById {
   '/video-agent-edit': typeof VideoAgentEditRoute
   '/video-agent-process': typeof VideoAgentProcessRoute
   '/video-editor': typeof VideoEditorRoute
+  '/visual-studio': typeof VisualStudioRoute
   '/workflows': typeof WorkflowsRoute
   '/beat-reel': typeof BeatReelLazyRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -2147,6 +2156,7 @@ export interface FileRouteTypes {
     | '/video-agent-edit'
     | '/video-agent-process'
     | '/video-editor'
+    | '/visual-studio'
     | '/workflows'
     | '/beat-reel'
     | '/.well-known/oauth-protected-resource'
@@ -2369,6 +2379,7 @@ export interface FileRouteTypes {
     | '/video-agent-edit'
     | '/video-agent-process'
     | '/video-editor'
+    | '/visual-studio'
     | '/workflows'
     | '/beat-reel'
     | '/.well-known/oauth-protected-resource'
@@ -2592,6 +2603,7 @@ export interface FileRouteTypes {
     | '/video-agent-edit'
     | '/video-agent-process'
     | '/video-editor'
+    | '/visual-studio'
     | '/workflows'
     | '/beat-reel'
     | '/.well-known/oauth-protected-resource'
@@ -2816,6 +2828,7 @@ export interface RootRouteChildren {
   VideoAgentEditRoute: typeof VideoAgentEditRoute
   VideoAgentProcessRoute: typeof VideoAgentProcessRoute
   VideoEditorRoute: typeof VideoEditorRoute
+  VisualStudioRoute: typeof VisualStudioRoute
   WorkflowsRoute: typeof WorkflowsRoute
   BeatReelLazyRoute: typeof BeatReelLazyRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -3533,6 +3546,13 @@ declare module '@tanstack/react-router' {
       path: '/video-editor'
       fullPath: '/video-editor'
       preLoaderRoute: typeof VideoEditorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/visual-studio': {
+      id: '/visual-studio'
+      path: '/visual-studio'
+      fullPath: '/visual-studio'
+      preLoaderRoute: typeof VisualStudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/workflows': {
@@ -4672,6 +4692,7 @@ const rootRouteChildren: RootRouteChildren = {
   VideoAgentEditRoute: VideoAgentEditRoute,
   VideoAgentProcessRoute: VideoAgentProcessRoute,
   VideoEditorRoute: VideoEditorRoute,
+  VisualStudioRoute: VisualStudioRoute,
   WorkflowsRoute: WorkflowsRoute,
   BeatReelLazyRoute: BeatReelLazyRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:

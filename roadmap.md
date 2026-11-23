@@ -1,3 +1,7 @@
+## Nov 23 Visual Studio
+- [ ] Add integrated Visual Studio with Prompt Studio, reference library, style selection, owner-scoped saved drafts, Soul references and honest generation handling.
+- [ ] Test prompt rules, supported options, no-cost signed-in desktop/mobile flows, and inspect automatic build; commit and report remaining limitations.
+
 ## Nov 23 landing-page content enhancement
 - [ ] Improve homepage copy, service descriptions, truthful trust/reviews, metadata and conversion links without replacing approved sections or changing prices.
 - [ ] Integrate and verify the existing contact delivery; show pending configuration if unavailable, without backend edits.

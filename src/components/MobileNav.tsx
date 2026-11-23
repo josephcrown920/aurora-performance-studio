@@ -80,6 +80,7 @@ const PREMIUM_FEATURES: Feature[] = [
 
 // Create & edit — image, video and scene tools.
 const STUDIO_FEATURES: Feature[] = [
+  { to: "/visual-studio", label: "Visual Studio", icon: Sparkles },
   { to: "/studio",        label: "GUI Studio",        icon: Clapperboard, previewImg: "/nav-previews/studio.jpg" },
   { to: "/layers",        label: "Layers Studio",     icon: Layers },
   { to: "/canvas",        label: "FlowAurora Canvas", icon: Workflow },
@@ -178,7 +179,7 @@ export function getGlobalMobileNavBranches({
 
   const sections: GlobalNavSection[] = [
     { label: "Start", features: START_FEATURES },
-    { label: "Perform Anywhere · Genjutsu", features: visible(PERFORM_FEATURES) },
+    { label: "Perform Anywhere", features: visible(PERFORM_FEATURES) },
     { label: "Premium", features: visible(PREMIUM_FEATURES) },
     { label: "Create & Edit", features: visible(STUDIO_FEATURES) },
     { label: "Music & Audio", features: visible(MUSIC_FEATURES) },

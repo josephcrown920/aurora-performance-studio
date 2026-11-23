@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 export function BackButton() {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  if (pathname === "/") return null;
+  if (pathname === "/" || pathname === "/visual-studio") return null;
   const inStudio = pathname.startsWith("/studio") || pathname.startsWith("/layers");
   const goBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) router.history.back();

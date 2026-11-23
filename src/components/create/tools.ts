@@ -1,6 +1,7 @@
 export type HubTool = { to: string; name: string; tag: string; cost: string; badge?: string; img: string };
 export const HUB_TOOLS: HubTool[] = [
-  { to: "/perform-anywhere", name: "Perform Anywhere", tag: "Powered by Genjutsu · with Get Ready With Me", cost: "PER RENDER", badge: "Flagship", img: "/nav-previews/perform-anywhere.jpg" },
+  { to: "/visual-studio", name: "Visual Studio", tag: "References, cinematic looks & prompt direction", cost: "PER RENDER", badge: "New", img: "/nav-previews/studio.jpg" },
+  { to: "/perform-anywhere", name: "Perform Anywhere", tag: "Performance transformation · with Get Ready With Me", cost: "PER RENDER", badge: "Flagship", img: "/nav-previews/perform-anywhere.jpg" },
   { to: "/spin", name: "TikTok30", tag: "30-post campaign engine", cost: "PER RENDER", badge: "Flagship", img: "/nav-previews/spin.jpg" },
   { to: "/soul", name: "Soul Studio", tag: "Artist identity & creative direction", cost: "PER RENDER", badge: "Flagship", img: "/nav-previews/avatar.jpg" },
   { to: "/luxury-interior", name: "Luxury Interior", tag: "Car performance scenes", cost: "PER RENDER", badge: "Flagship", img: "/nav-previews/scene-builder.jpg" },
