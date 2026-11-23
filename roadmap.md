@@ -198,3 +198,10 @@
 - [ ] Sign-in must be remembered between visits — blocked: waiting on where it happens (Lovable app, Safari, home screen, Android)
 
 - [ ] 70 site photos/videos point to files stored in other Lovable projects and fail to load (logo restored); needs the original files re-uploaded
+## Nov 23 request
+- [x] Real generated tool-card photos on Imagine page
+- [x] Streaming confirmed (Video Agent chat, GuyStudio agents)
+- [ ] Canvas redesign to match FlowAurora (needs that project shared into this workspace)
+- [ ] Sidebar fixes (need specifics from user)
+- [ ] Ads studio richer with photos
+- [ ] Real in-app TikTok30 batch test

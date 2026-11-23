@@ -8,18 +8,19 @@ import { KIE_IMAGE_FAMILIES } from "@/lib/kie-image";
 import { ModelChips } from "@/components/guy/ModelChips";
 import { putEditorHandoff } from "@/lib/genjutsu-handoff";
 import { STUDIO_TEMPLATES } from "@/lib/template-studio";
-import performClip from "@/assets/genjutsu/performance.mp4.asset.json";
-import performStill from "@/assets/genjutsu/performance.jpg.asset.json";
-import grwmMirror from "@/assets/genjutsu/grwm-mirror.webp.asset.json";
-import frameStill from "@/assets/genjutsu/frame.jpg.asset.json";
 import joshMic from "@/assets/josh-reference/josh-closeup.jpeg.asset.json";
 import joshNeon from "@/assets/onboarding/vibe-neon.png.asset.json";
-import joshStage from "@/assets/nba-josh/portrait.jpg.asset.json";
 import joshSpot from "@/assets/studio-worlds/spotlight.jpg.asset.json";
 import joshYellow from "@/assets/environments/mic/mic-street.jpg.asset.json";
-import joshPink from "@/assets/tiktok30/shot-0.webp.asset.json";
 import joshBlue from "@/assets/onboarding/vibe-editorial.png.asset.json";
 import joshMagenta from "@/assets/onboarding/vibe-cyclo.png.asset.json";
+
+import tcPerform from "@/assets/tool-cards/perform.jpg.asset.json";
+import tcLipsync from "@/assets/tool-cards/lipsync.jpg.asset.json";
+import tcMulti from "@/assets/tool-cards/multiangle.jpg.asset.json";
+import tcTiktok from "@/assets/tool-cards/tiktok.jpg.asset.json";
+import tcGrwm from "@/assets/tool-cards/grwm.jpg.asset.json";
+import tcLayers from "@/assets/tool-cards/layers.jpg.asset.json";
 
 type Tool = "image" | "video";
 type Item = { id: string; tool: Tool; prompt: string; url?: string; status: "running" | "done" | "failed"; error?: string; at: number; aspect: string };
@@ -44,12 +45,12 @@ const IDEAS: Record<Tool, string[]> = {
 };
 // Aurora tools shown as visual entry points, each with real Aurora media.
 const TOOL_CARDS = [
-  { to: "/perform-anywhere", title: "Perform Anywhere", note: "Your moves, any world", video: performClip.url, poster: performStill.url },
-  { to: "/lipsync", title: "Lip Sync", note: "Make any face sing", image: joshMic.url },
-  { to: "/multiangle", title: "Multi-Angle Camera", note: "Every angle from one photo", image: joshStage.url },
-  { to: "/spin", title: "TikTok30", note: "30 posts from one idea", image: joshPink.url },
-  { to: "/grwm", title: "Get Ready With Me", note: "Mirror clip to styled scene", image: grwmMirror.url },
-  { to: "/layers", title: "Layers", note: "Compose & edit images", image: frameStill.url },
+  { to: "/perform-anywhere", title: "Perform Anywhere", note: "Your moves, any world", image: tcPerform.url },
+  { to: "/lipsync", title: "Lip Sync", note: "Make any face sing", image: tcLipsync.url },
+  { to: "/multiangle", title: "Multi-Angle Camera", note: "Every angle from one photo", image: tcMulti.url },
+  { to: "/spin", title: "TikTok30", note: "30 posts from one idea", image: tcTiktok.url },
+  { to: "/grwm", title: "Get Ready With Me", note: "Mirror clip to styled scene", image: tcGrwm.url },
+  { to: "/layers", title: "Layers", note: "Compose & edit images", image: tcLayers.url },
 ] as const;
 const INSPIRATION: { image: string; tool: Tool; prompt: string }[] = [
   { image: joshNeon.url, tool: "image", prompt: "Artist seated under neon tubes, chrome chain, cinematic magenta and cyan light, 35mm" },
@@ -156,7 +157,7 @@ export function KreaStudio() {
       {composer}
       <div className="flex flex-wrap justify-center gap-2">{IDEAS[tool].map((idea) => <button key={idea} onClick={() => setPrompt(idea)} className="rounded-full border border-border bg-card/50 px-3.5 py-1.5 text-xs text-muted-foreground hover:border-foreground/40 hover:text-foreground">{idea}</button>)}</div>
       <section aria-label="Aurora tools" className="w-full"><h2 className="mb-3 text-sm font-semibold">Start with a tool</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{TOOL_CARDS.map((card) => <Link key={card.to} to={card.to} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-card">
-        {"video" in card ? <video src={card.video} poster={card.poster} muted loop autoPlay playsInline className="absolute inset-0 h-full w-full object-cover" /> : <img src={card.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />}
+        <img src={card.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <span className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
         <span className="absolute inset-x-0 bottom-0 p-3"><strong className="block text-sm font-bold">{card.title}</strong><small className="text-[11px] text-muted-foreground">{card.note}</small></span>
       </Link>)}</div></section>
