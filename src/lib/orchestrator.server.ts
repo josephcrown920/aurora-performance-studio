@@ -3496,11 +3496,13 @@ export async function orchestrate(rawReq: GenerateRequest): Promise<GenerateResu
     try {
       const { runKieTask } = await import("./kie.server");
       const t0 = Date.now();
-      const refs = (req.imageUrls ?? []).filter((u) => /^https?:\/\//.test(u)).slice(0, 4);
-      const url = refs.length
-        ? await runKieTask("google/nano-banana-edit", { prompt: req.prompt ?? "", image_urls: refs, output_format: "png" }, 4 * 60_000)
-        : await runKieTask("google/nano-banana", { prompt: req.prompt ?? "", output_format: "png" }, 4 * 60_000);
-      return { url, provider: "kie", endpoint: "kie:nano-banana", backend: "external", latencyMs: Date.now() - t0, costUsd: 0.02 };
+      const { kieIdentityImageTask } = await import("./kie-identity");
+      const refs = (req.imageUrls ?? []).filter((u) => /^https?:\/\//.test(u));
+      // Gemini 3.x identity models map to Kie's matching Nano Banana 2 / Pro (the
+      // original Nano Banana drifted faces across TikTok30's 30 shots).
+      const task = kieIdentityImageTask(req.model ?? "", req.prompt ?? "", refs, req.aspectRatio);
+      const url = await runKieTask(task.model, task.input, 4 * 60_000);
+      return { url, provider: "kie", endpoint: `kie:${task.model}`, backend: "external", latencyMs: Date.now() - t0, costUsd: task.costUsd };
     } catch (e) {
       console.warn("[orchestrate] Kie image failed, falling back", e instanceof Error ? e.message : e);
     }

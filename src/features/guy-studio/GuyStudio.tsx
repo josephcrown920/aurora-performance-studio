@@ -1,3 +1,4 @@
+import "@fontsource-variable/geist";
 import "./guy-studio.css";
 import { takeEditorHandoff } from "@/lib/genjutsu-handoff";
 import { canStartMotion, motionEstimate, productionStatus, resetShot, STORYBOARD_IMAGE_ENGINE, STORYBOARD_VIDEO_ENGINE, type ProductionShot } from "@/lib/guy/storyboard-production";

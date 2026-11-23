@@ -59,7 +59,7 @@ export async function generateImage(prompt: string, engine: string, source?: Blo
   }
   if (engine.startsWith("kie:")) {
     const { kieImage } = await import("@/lib/kie-client");
-    return kieImage(prompt, { refs: [...(source ? [source] : []), ...refs] });
+    return kieImage(prompt, { refs: [...(source ? [source] : []), ...refs], engine });
   }
   let r: Response;
   if (!source && refs.length) { source = refs[0]; refs = refs.slice(1); }

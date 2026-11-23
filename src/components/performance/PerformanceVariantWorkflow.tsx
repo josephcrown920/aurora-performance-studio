@@ -31,6 +31,7 @@ import { GenjutsuSheet, GenjutsuStep } from "@/components/performance/GenjutsuSh
 import { WorkflowVisualGuide } from "@/components/performance/WorkflowVisualGuide";
 import { computeCost } from "@/lib/pricing";
 import { motionCostFor, MOTION_MODEL_OPTIONS, motionModelSchema } from "@/lib/kie-payloads";
+import { ModelLogo } from "@/components/guy/ModelLogo";
 import joshPortrait from "@/assets/nba-josh/portrait.jpg.asset.json";
 import { SoulPicker } from "@/components/soul/SoulPicker";
 import { EnvironmentPickerDialog } from "@/components/performance/EnvironmentPicker";
@@ -423,7 +424,7 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
           <div>
             <p className="mb-2 text-xs font-semibold">Motion model</p>
             <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Motion model">
-              {MOTION_MODEL_OPTIONS.map((m) => <button key={m.id} type="button" role="radio" aria-checked={motionModel === m.id} onClick={() => setSetting("motionModel", m.id)} className={`rounded-xl border p-3 text-left transition-colors ${motionModel === m.id ? "border-primary bg-primary/10" : "border-border hover:bg-muted"}`}><strong className="block text-sm">{m.label}</strong><small className={`text-xs ${m.usesVideo ? "text-muted-foreground" : "text-destructive"}`}>{m.note}</small></button>)}
+              {MOTION_MODEL_OPTIONS.map((m) => <button key={m.id} type="button" role="radio" aria-checked={motionModel === m.id} onClick={() => setSetting("motionModel", m.id)} className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors ${motionModel === m.id ? "border-primary bg-primary/10" : "border-border hover:bg-muted"}`}><ModelLogo hints={[m.label, m.id]} className="mt-0.5 size-7 rounded-lg" /><span className="min-w-0"><strong className="block text-sm">{m.label}</strong><small className={`text-xs ${m.usesVideo ? "text-muted-foreground" : "text-destructive"}`}>{m.note}</small></span></button>)}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">OmniHuman (sings to your song) is in the Lip Sync step below.</p>
           </div>

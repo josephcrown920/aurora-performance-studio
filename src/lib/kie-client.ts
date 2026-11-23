@@ -50,10 +50,12 @@ export async function kieRun(model: string, input: Record<string, unknown>, onSt
 
 const ratio = (a?: string) => (a === "9:16" || a === "16:9" || a === "1:1" ? a : "16:9");
 
-export async function kieImage(prompt: string, opts: { aspect?: string; refs?: (string | Blob)[] } = {}) {
-  const refs = await Promise.all((opts.refs ?? []).slice(0, 4).map((r) => kieUpload(r)));
-  if (refs.length) return kieRun("google/nano-banana-edit", { prompt, image_urls: refs, output_format: "png", image_size: ratio(opts.aspect) });
-  return kieRun("google/nano-banana", { prompt, output_format: "png", image_size: ratio(opts.aspect) });
+export async function kieImage(prompt: string, opts: { aspect?: string; refs?: (string | Blob)[]; engine?: string } = {}) {
+  const { buildKieImageTask, kieImageFamily } = await import("@/lib/kie-image");
+  const fam = kieImageFamily(opts.engine ?? "google/nano-banana");
+  const refs = await Promise.all((opts.refs ?? []).slice(0, Math.max(fam?.maxRefs ?? 4, 2)).map((r) => kieUpload(r)));
+  const task = buildKieImageTask(opts.engine ?? "google/nano-banana", prompt, refs, ratio(opts.aspect));
+  return kieRun(task.model, task.input);
 }
 
 export async function kieVideo(model: string, prompt: string, opts: { aspect?: string; duration?: number; image?: string | Blob; onStatus?: (s: string) => void } = {}) {

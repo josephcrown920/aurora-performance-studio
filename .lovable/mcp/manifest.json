@@ -5,15 +5,16 @@
   "auth": {
     "type": "oauth",
     "issuer": "https://kxzgpghygbkbzoygevos.supabase.co/auth/v1",
+    "require_oauth_client_claim": true,
     "accepted_audiences": [
       "authenticated"
     ]
   },
   "mcp": {
     "server": {
-      "name": "aurora-setup-guide",
-      "version": "0.1.0",
-      "title": "Aurora Setup Guide"
+      "name": "aurora-performance-studio",
+      "version": "0.2.0",
+      "title": "Aurora Performance studio"
     },
     "tools": [
       {
@@ -66,6 +67,57 @@
               "maximum": 50
             }
           },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_aura_balance",
+        "title": "Get my Aura balance",
+        "description": "Show the signed-in creator's remaining Aura credits and current plan.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_aurora_features",
+        "title": "List Aurora features",
+        "description": "List Aurora Performance Studio's creative tools, grouped as in the app menu, with their page paths.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_image_models",
+        "title": "List image models",
+        "description": "List the image generation and editing models available in Aurora, with how many reference photos each can edit with.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
           "additionalProperties": false
         },
         "outputSchema": null

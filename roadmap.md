@@ -7,6 +7,7 @@
 - [ ] TikTok30: fix character consistency (identity model routing).
 - [ ] MCP: correct name/title, add useful tools, check sign-in for connectors, extract manifest.
 - [ ] Run a real signed-in generation now.
+- [ ] Move card text below the video so the full-height video fits (uploaded screenshots IMG_6101-6103).
 - [ ] Full screenshots of every changed screen in Files.
 
 - [x] Perform Anywhere create panel: references on top (multiple), swap modes, prompt, 720p/1080p, Generate button; remove recording-reference photos; videos fill their boxes.

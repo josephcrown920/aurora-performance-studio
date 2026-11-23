@@ -1,4 +1,5 @@
 /** Generation engines exposed in the model picker. */
+import { KIE_IMAGE_FAMILIES } from "@/lib/kie-image";
 export type Engine = {
   id: string;
   name: string;
@@ -12,7 +13,8 @@ export type Engine = {
 
 /** Image engines. Seedream is the requested default but is not served by the gateway. */
 export const IMAGE_ENGINES: Engine[] = [
-  { id: "kie:google/nano-banana", name: "Nano Banana (Kie)", model: "google/nano-banana", note: "Kie.ai · fast, cheap images & edits", available: true },
+  // Kie image families — each edits with your reference photos through its own model.
+  ...KIE_IMAGE_FAMILIES.map((f) => ({ id: `kie:${f.id}`, name: f.name, model: f.textModel, note: f.note, available: true })),
   { id: "seedream5pro", name: "Seedream 5.0 Pro", model: "ep-20261019095901-gj979", provider: "ark", note: "ModelArk · top quality, up to 4K", available: true },
   { id: "seedream5", name: "Seedream 5.0", model: "seedream-5-0-260128", provider: "ark", note: "ModelArk · photoreal plates & edits", available: true },
   { id: "seedream45", name: "Seedream 4.5", model: "seedream-4-5-251128", provider: "ark", note: "ModelArk · fast plates", available: true },
@@ -20,8 +22,6 @@ export const IMAGE_ENGINES: Engine[] = [
   { id: "flare", name: "GPT Image 2.5 Flare", model: "openai/gpt-image-2.5-flare", note: "Faster, lighter plates", available: true },
   { id: "gemini3pro", name: "Gemini 3 Pro Image", model: "google/gemini-3-pro-image", note: "Strong typography, edits & composition", available: true },
   { id: "gemini31", name: "Gemini 3.1 Flash Image", model: "google/gemini-3.1-flash-lite-image", note: "Fast iteration", available: true },
-  { id: "qwenimage", name: "Qwen Image (open)", model: "qwen/qwen-image", note: "Open weights · text rendering & edits", available: true },
-  { id: "flux11", name: "FLUX 1.1 Pro (open)", model: "black-forest-labs/flux-1.1-pro", note: "Open-source family · sharp photoreal", available: true },
   { id: "fluxdev", name: "FLUX.1 Dev (open)", model: "black-forest-labs/flux-dev", note: "Open weights · fast drafts", available: true },
   { id: "sdxl", name: "SDXL 1.0 (open)", model: "stability-ai/sdxl", note: "Open weights · cheap plates", available: true },
   { id: "recraft", name: "Recraft V3 (open)", model: "recraft-ai/recraft-v3", note: "Design, vector & typography", available: true },
@@ -48,7 +48,7 @@ export const VIDEO_ENGINES: Engine[] = [
   { id: "kling", name: "Kling 2.5", model: "kwaivgi/kling-v2.5", note: "Motion control · needs provider account", available: true },
 ];
 
-export const DEFAULT_IMAGE_ENGINE = "kie:google/nano-banana";
+export const DEFAULT_IMAGE_ENGINE = "kie:nano-banana-2";
 export const DEFAULT_VIDEO_ENGINE = "kie:kling-2.6/text-to-video";
 
 export function engineModel(list: Engine[], id: string) {

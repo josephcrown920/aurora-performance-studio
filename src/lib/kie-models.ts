@@ -1,4 +1,5 @@
 /** Explicit Kie allowlist. Only Seedance 2.0 Mini is authorized. */
+import { KIE_IMAGE_MODEL_IDS } from "./kie-image";
 export type KieModel = { id: string; label: string; kind: "image" | "video"; note: string };
 
 export const KIE_IMAGE_MODELS: KieModel[] = [
@@ -29,7 +30,7 @@ export const KIE_VIDEO_MODELS: KieModel[] = [
 export const KIE_MOTION_MODEL = "kling-2.6/motion-control";
 export const KIE_LIPSYNC_MODEL = "omnihuman-2-0";
 
-const ALLOWED = new Set([...KIE_IMAGE_MODELS, ...KIE_VIDEO_MODELS].map((m) => m.id).concat(KIE_MOTION_MODEL, KIE_LIPSYNC_MODEL, "wan/2-2-animate-move", "bytedance/seedance-2-mini", "omnihuman-1-5"));
+const ALLOWED = new Set([...KIE_IMAGE_MODELS, ...KIE_VIDEO_MODELS].map((m) => m.id).concat(KIE_IMAGE_MODEL_IDS, KIE_MOTION_MODEL, KIE_LIPSYNC_MODEL, "wan/2-2-animate-move", "bytedance/seedance-2-mini", "omnihuman-1-5"));
 
 export function isAllowedKieModel(id: string) {
   return ALLOWED.has(id);

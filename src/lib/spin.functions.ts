@@ -639,6 +639,7 @@ async function renderSpinPiece(
     const out = await orchestrate({
       kind: "image",
       model: IMAGE_MODEL,
+      aspectRatio: "9:16",
       prompt: piece.prompt || piece.label,
       imageUrls: refImages.length ? refImages : undefined,
       editStrict: refImages.length > 0,
@@ -658,6 +659,7 @@ async function renderSpinPiece(
     const still = await orchestrate({
       kind: "image",
       model: IMAGE_MODEL,
+      aspectRatio: "9:16",
       prompt: piece.prompt || piece.label,
       imageUrls: ctx.faceUrl ? [ctx.faceUrl] : undefined,
       editStrict: !!ctx.faceUrl,
@@ -691,6 +693,7 @@ async function renderSpinPiece(
   const still = await orchestrate({
     kind: "image",
     model: IMAGE_MODEL,
+    aspectRatio: "9:16",
     prompt: piece.prompt || piece.label,
     imageUrls: refImages.length ? refImages : undefined,
     editStrict: refImages.length > 0,

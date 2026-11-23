@@ -118,3 +118,19 @@ describe("MobileNav global Director's Room boundary", () => {
     expect(typeof router.createRouter).toBe("function");
   }, 15_000);
 });
+describe("MobileNav grouping", () => {
+  test("every destination appears once in the menu", () => {
+    const { mobileDrawer } = getGlobalMobileNavBranches();
+    const routes = mobileDrawer.flatMap((s) => s.features.map((f) => f.to));
+    expect(routes.length).toBe(new Set(routes).size);
+  });
+
+  test("Perform Anywhere, Get Ready With Me and Luxury Interior share one section", () => {
+    const { mobileDrawer } = getGlobalMobileNavBranches();
+    const perform = mobileDrawer.find((s) => s.label.startsWith("Perform Anywhere"));
+    expect(perform?.features.map((f) => f.to)).toEqual(expect.arrayContaining(["/perform-anywhere", "/grwm", "/luxury-interior"]));
+    const others = mobileDrawer.filter((s) => s !== perform).flatMap((s) => s.features.map((f) => f.to));
+    expect(others).not.toContain("/grwm");
+    expect(others).not.toContain("/luxury-interior");
+  });
+});

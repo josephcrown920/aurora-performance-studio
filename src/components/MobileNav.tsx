@@ -55,49 +55,43 @@ type Feature = {
 };
 
 
-// ── Core — the heart of Aurora, always first (owner-picked flagship set) ──
-// Note: Video Agent and TikTok30 are pinned in the bottom tab bar (TAB_ITEMS)
-// — keep them OUT of CORE_FEATURES to avoid showing the same entry twice.
-const CORE_FEATURES: Feature[] = [
-  { to: "/create",        label: "Create",   icon: LayoutGrid },
-  { to: "/perform-anywhere",        label: "Genjutsu · Perform Anywhere & GRWM",   icon: Wand2,        previewImg: "/nav-previews/perform-anywhere.jpg", starred: true },
-  { to: "/lipsync",       label: "Lip Sync",           icon: Mic,          previewImg: "/nav-previews/lipsync.jpg",         starred: true },
+// ── Grouped navigation (creator-approved look, regrouped without repeats) ──
+// Each destination appears in exactly one section. Video Agent, Multi-Angle
+// Camera and TikTok30 are also pinned in the bottom tab bar (TAB_ITEMS).
+const START_FEATURES: Feature[] = [
+  { to: "/create", label: "Create", icon: LayoutGrid },
 ];
 
-// Director's Room's internal tools (Wardrobe, Scenes, Layers, AutoCut,
-// Storyboard, Moodboard, Infinity Canvas, Scene Weaver, Style Transfer,
-// Soundweaver, Flows, Video Agent Projects, Aurora AI Director) live ONLY in
-// its in-workspace rail (DirectorRoomRail.tsx) — deliberately not repeated
-// here, so the global nav lists Director's Room once as a single destination.
+// Perform Anywhere (powered by Genjutsu) — every performance flow in one place.
+const PERFORM_FEATURES: Feature[] = [
+  { to: "/perform-anywhere", label: "Perform Anywhere", icon: Wand2, previewImg: "/nav-previews/perform-anywhere.jpg", starred: true },
+  { to: "/grwm",             label: "Get Ready With Me", icon: Shirt },
+  { to: "/luxury-interior",  label: "Luxury Interior",   icon: Car },
+  { to: "/lipsync",          label: "Lip Sync",          icon: Mic, previewImg: "/nav-previews/lipsync.jpg" },
+];
 
-// ── Studio — image & scene tools ──────────────────────────────────────────
+// Flagship premium tools.
+const PREMIUM_FEATURES: Feature[] = [
+  { to: "/spin",        label: "TikTok30",           icon: Flame,    badge: "Premium" },
+  { to: "/soul",        label: "Soul Studio",        icon: Sparkles, badge: "Premium" },
+  { to: "/video-agent", label: "Video Agent",        icon: Film,     badge: "Premium" },
+  { to: "/multiangle",  label: "Multi-Angle Camera", icon: Camera,   previewImg: "/nav-previews/avatar.jpg" },
+];
+
+// Create & edit — image, video and scene tools.
 const STUDIO_FEATURES: Feature[] = [
-  { to: "/studio",          label: "Image & Video Studio",  icon: Sparkles, previewImg: "/nav-previews/studio.jpg" },
-  { to: "/multiangle",         label: "Multi-Angle Camera", icon: Camera,  previewImg: "/nav-previews/avatar.jpg",        badge: "New" },
-  { to: "/colors", label: "Colors Studio", icon: Palette, previewImg: "/nav-previews/studio.jpg" },
-  { to: "/library",         label: "My Video Library", icon: Camera },
-  { to: "/layers",          label: "Layers",                icon: Layers },
-  { to: "/canvas",          label: "FlowAurora Canvas",     icon: Workflow },
-  { to: "/cli",             label: "Aurora CLI",            icon: Sparkles },
-  { to: "/scene-builder",   label: "Scene Builder",         icon: Layers,   previewImg: "/nav-previews/scene-builder.jpg" },
-  { to: "/admin/comfy",     label: "ComfyUI (Admin)", icon: Workflow, adminOnly: true },
+  { to: "/studio",        label: "GUI Studio",        icon: Clapperboard, previewImg: "/nav-previews/studio.jpg" },
+  { to: "/layers",        label: "Layers Studio",     icon: Layers },
+  { to: "/canvas",        label: "FlowAurora Canvas", icon: Workflow },
+  { to: "/colors",        label: "Colors Studio",     icon: Palette },
+  { to: "/scene-builder", label: "Scene Builder",     icon: LayoutGrid, previewImg: "/nav-previews/scene-builder.jpg" },
+  { to: "/library",       label: "My Video Library",  icon: Images },
 ];
 
 // ── Music & audio ──────────────────────────────────────────────────────────
 const MUSIC_FEATURES: Feature[] = [
-  { to: "/puremix",     label: "PureMix Mastering",     icon: Music2, previewImg: "/nav-previews/music-video.jpg", badge: "New" },
-  { to: "/lyrics",      label: "Lyrics Studio",         icon: ScrollText, badge: "New" },
-];
-
-// ── Premium — the flagship paid tools, always listed so creators can find them ──
-const PREMIUM_FEATURES: Feature[] = [
-  { to: "/spin",            label: "TikTok30",           icon: Flame,     badge: "Premium" },
-  { to: "/grwm",            label: "Get Ready With Me",  icon: Shirt,     badge: "Premium" },
-  { to: "/luxury-interior", label: "Luxury Interior",    icon: Car,       badge: "Premium" },
-  { to: "/soul",            label: "Soul Studio",        icon: Sparkles,  badge: "Premium" },
-  { to: "/lyrics",          label: "Lyrics Studio",      icon: ScrollText, badge: "Premium" },
-  { to: "/puremix",         label: "PureMix Mastering",  icon: Music2,    badge: "Premium" },
-  { to: "/video-agent",     label: "Video Agent",        icon: Film,      badge: "Premium" },
+  { to: "/puremix", label: "PureMix Mastering", icon: Music2, badge: "Premium" },
+  { to: "/lyrics",  label: "Lyrics Studio",     icon: ScrollText, badge: "Premium" },
 ];
 
 // ── Promotion — artist stats across streaming/social platforms ────────────
@@ -106,18 +100,19 @@ const _PROMOTION_FEATURES: Feature[] = [
   { to: "/promotion", label: "Promotion Hub", icon: BarChart3, badge: "New" },
 ];
 
-// ── More — everything else that's live ────────────────────────────────────
-const MORE_FEATURES: Feature[] = [
-  { to: "/tools",       label: "All Tools",              icon: LayoutGrid },
+// ── Content & ads ──────────────────────────────────────────────────────────
+const CONTENT_FEATURES: Feature[] = [
+  { to: "/ugc",             label: "UGC Ads",         icon: Megaphone },
+  { to: "/ugc-line",        label: "Content Line",    icon: Layers },
+  { to: "/avatar",          label: "Talking Avatars", icon: UserCircle2 },
+  { to: "/content-machine", label: "Content Machine", icon: LayoutGrid },
 ];
 
-// ── Content creation tools — promoted from archived ────────────────────────
-const CONTENT_FEATURES: Feature[] = [
-  { to: "/ugc",             label: "UGC Ads",        icon: Megaphone },
-  { to: "/ugc-line",        label: "Content Line",   icon: Layers },
-  { to: "/avatar",          label: "Talking Avatars",icon: UserCircle2 },
-  { to: "/soul",            label: "Soul Studio",    icon: Sparkles,   badge: "New" },
-  { to: "/content-machine", label: "Content Machine",icon: LayoutGrid },
+// ── More ───────────────────────────────────────────────────────────────────
+const MORE_FEATURES: Feature[] = [
+  { to: "/tools",       label: "All Tools",       icon: LayoutGrid },
+  { to: "/cli",         label: "Aurora CLI",      icon: ScrollText },
+  { to: "/admin/comfy", label: "ComfyUI (Admin)", icon: Workflow, adminOnly: true },
 ];
 
 const ACCOUNT_FEATURES: Feature[] = [
@@ -178,28 +173,22 @@ export function getGlobalMobileNavBranches({
 } {
   const visible = (items: Feature[]) => filterNavFeatures(items, { isAdmin, showFeature });
   const visibleTabs = TAB_ITEMS.filter((item) => showFeature(featureKeyForRoute(item.to)));
-  const quickAccessTabs = visibleTabs.filter((item) => item.to !== "/spin");
   const content = visible(CONTENT_FEATURES);
 
+  const sections: GlobalNavSection[] = [
+    { label: "Start", features: START_FEATURES },
+    { label: "Perform Anywhere · Genjutsu", features: visible(PERFORM_FEATURES) },
+    { label: "Premium", features: visible(PREMIUM_FEATURES) },
+    { label: "Create & Edit", features: visible(STUDIO_FEATURES) },
+    { label: "Music & Audio", features: visible(MUSIC_FEATURES) },
+    { label: "Content & Ads", features: content },
+    { label: "More", features: visible(MORE_FEATURES) },
+    { label: "Account", features: visible(ACCOUNT_FEATURES) },
+  ].filter((section) => section.features.length > 0);
+
   return {
-    desktop: [
-      { label: "Start Here", features: CORE_FEATURES },
-      { label: "Quick Access", features: quickAccessTabs },
-      { label: "Premium", features: PREMIUM_FEATURES },
-      { label: "Studio", features: visible(STUDIO_FEATURES) },
-      { label: "Music & Audio", features: MUSIC_FEATURES },
-      ...(content.length > 0 ? [{ label: "Content", features: content }] : []),
-      { label: "Account", features: visible(ACCOUNT_FEATURES) },
-    ],
-    mobileDrawer: [
-      { label: "Start Here", features: CORE_FEATURES },
-      { label: "Premium", features: PREMIUM_FEATURES },
-      { label: "Studio", features: visible(STUDIO_FEATURES) },
-      { label: "Music & Audio", features: MUSIC_FEATURES },
-      ...(content.length > 0 ? [{ label: "Content", features: content }] : []),
-      { label: "More", features: visible(MORE_FEATURES) },
-      { label: "Account", features: visible(ACCOUNT_FEATURES) },
-    ],
+    desktop: sections,
+    mobileDrawer: sections,
     mobileTabs: visibleTabs,
   };
 }

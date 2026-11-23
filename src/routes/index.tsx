@@ -34,7 +34,6 @@ function ProofReelPlayer() {
   const [soundOn, setSoundOn] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [visible, setVisible] = useState(false);
-  // One shared frame shape so every reel card is the same size; taller clips fit inside it.
   const ratio = 1382 / 1080;
   const [clipRatio, setClipRatio] = useState(ratio);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -69,20 +68,22 @@ function ProofReelPlayer() {
     void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
   };
 
-  return <div ref={containerRef} className="relative mx-auto overflow-hidden rounded-3xl border border-white/10 bg-[#09070f] shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)]" style={{ width: `min(100%, max(320px, calc(72vh * ${ratio})))` }}>
-    <div className="relative w-full overflow-hidden bg-black" style={{ aspectRatio: String(ratio) }}>
-      {clipRatio < ratio - 0.05 && <video key={`${PROOF_REELS[index].src}-fill`} src={PROOF_REELS[index].src} autoPlay muted loop playsInline aria-hidden tabIndex={-1} className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />}
+  // The frame takes the clip's own shape (capped to the screen height) so the whole
+  // video fills it with no empty sides; the title and controls sit below the box.
+  const shape = clipRatio || ratio;
+  return <div ref={containerRef} className="mx-auto w-full">
+    <div className="relative mx-auto overflow-hidden rounded-3xl border border-white/10 bg-black shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)]" style={{ aspectRatio: String(shape), width: `min(100%, calc(75vh * ${shape}))` }}>
       <video key={PROOF_REELS[index].src} ref={videoRef} src={PROOF_REELS[index].src}
         autoPlay muted playsInline preload="auto" disablePictureInPicture
         onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setClipRatio(v.videoWidth / v.videoHeight); }}
         onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        className={`absolute inset-0 h-full w-full ${clipRatio < ratio - 0.05 ? "object-contain" : "object-cover"}`} aria-label={PROOF_REELS[index].label} />
+        className="absolute inset-0 h-full w-full object-cover" aria-label={PROOF_REELS[index].label} />
       {!playing && <button type="button" onClick={() => { void videoRef.current?.play().then(() => setPlaying(true)).catch(() => {}); }}
         className="absolute inset-0 z-10 grid place-items-center bg-black/15 text-white" aria-label="Play showcase video">
         <span className="rounded-full bg-black/60 px-6 py-4 text-lg font-semibold backdrop-blur-sm">▶ Play</span>
       </button>}
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0c0b13] px-4 py-3 text-xs text-white">
+    <div className="mx-auto mt-3 flex max-w-xl flex-wrap items-center justify-between gap-2 px-1 text-xs text-white">
       <span className="font-semibold">{PROOF_REELS[index].label}</span>
       <div className="flex items-center gap-2">
         <button type="button" onClick={toggleSound} className="rounded-full border border-white/20 px-3 py-2" aria-label={soundOn ? "Mute showcase" : "Enable showcase sound"}>{soundOn ? "Mute" : "Enable sound"}</button>
