@@ -29,6 +29,7 @@ import { buildPresetVideoPrompt, getVideoAgentPreset, presetCameraMove } from "@
 import { isChatOnly } from "@/lib/chat-only";
 import { AgentStream } from "@/features/creative-studio/components/AgentStream";
 import { kieImage, kieVideo } from "@/lib/kie-client";
+import { KreaStudio } from "@/components/agent/KreaStudio";
 
 export const Route = createFileRoute("/video-agent")({
   head: () => ({
