@@ -1,3 +1,11 @@
+## Nov 24 Ads follow-up
+- [ ] Reproduce and repair Aurora Imagine greeting opening image-generation review from IMG_6216–6218 without paid calls.
+- [ ] Make Imagine conversational through the existing authenticated agent service; verify Responses API wiring and keep media generation explicitly approved.
+- [ ] Clarify existing TikTok Spark authorization/export versus live campaign access, and Spotify advertising setup versus music API access.
+- [ ] Show reach estimates alongside budget controls and preserve age, gender, interests, country and placements in campaign drafts.
+- [ ] Add standard-mode traffic/conversion planning skills and explicit Pixel / Conversions API configuration limits.
+- [ ] Verify focused rules and no-cost signed-in draft flow; keep autonomous live optimization blocked on advertising access.
+
 ## Nov 24 Agentic Ads and Computer Use
 - [x] Add validated standard-mode campaign drafts, three editable copy directions, creative guidance, tracking configuration and explicit unavailable reporting inside existing Ads; no ad mutation transport or fake metrics.
 - [x] Add protected Computer Use inside shared CreativeChat: one offline isolated Browserless action, screenshots/logs, fixed public hosts, approval, stop and timeout; sensitive actions blocked rather than simulated.

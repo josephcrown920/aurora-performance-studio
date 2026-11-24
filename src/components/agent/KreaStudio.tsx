@@ -12,6 +12,7 @@ import { VideoPresetStrip } from "@/features/creative-studio/components/VideoPre
 import { buildPresetVideoPrompt, getVideoAgentPreset } from "@/features/creative-studio/lib/video-presets";
 import "@/features/visual-studio/visual-studio.css";
 import "./imagine-studio.css";
+import { imagineIntent } from "@/lib/imagine-intent";
 
 type Tool = "image" | "video";
 type Item = { id: string; tool: Tool; prompt: string; url?: string; status: "running" | "done" | "failed"; error?: string; at: number; aspect: string };
@@ -46,6 +47,7 @@ export function KreaStudio() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [duration, setDuration] = useState("5");
   const [review, setReview] = useState(false);
+  const [greetingReply, setGreetingReply] = useState(false);
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const [feed, setFeed] = useState<Item[]>([]);
   const [open, setOpen] = useState<Item | null>(null);
@@ -55,7 +57,13 @@ export function KreaStudio() {
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(feed.filter((i) => i.status === "done").slice(0, 60))); }, [feed]);
 
   const canRun = !!user && prompt.trim().length > 2;
-  const isGreeting = /^(hi|hey|hello|yo|sup|good (morning|afternoon|evening))[!.?\s]*$/i.test(prompt.trim());
+  const isGreeting = imagineIntent(prompt) === "greeting";
+  function reviewRequest() {
+    const intent = imagineIntent(prompt);
+    if (intent === "empty") { setReview(false); return; }
+    if (intent === "greeting") { setReview(false); setGreetingReply(true); return; }
+    setGreetingReply(false); setReview(true);
+  }
   const current = TOOLS.find((t) => t.id === tool) ?? TOOLS[0];
   const pickPreset = (id: string) => {
     const preset = getVideoAgentPreset(id);
@@ -97,8 +105,8 @@ export function KreaStudio() {
     {photo && <div className="flex flex-wrap gap-2 px-3 pt-2">
       {photo && <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs"><ImageIcon size={12} />{photo.name.slice(0, 22)}<button aria-label="Remove photo" onClick={() => setPhoto(null)}><X size={12} /></button></span>}
     </div>}
-    <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={empty ? 3 : 2} placeholder={current?.hint}
-      onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); setReview(true); } }}
+    <textarea value={prompt} onChange={(e) => { setPrompt(e.target.value); setGreetingReply(false); }} rows={empty ? 3 : 2} placeholder={current?.hint}
+      onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); reviewRequest(); } }}
       className="w-full resize-none bg-transparent px-4 pt-3 text-base outline-none placeholder:text-muted-foreground" />
     <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
       {tool === "video" && <ModelChips label="Video model" models={VIDEO_MODEL_CHOICES} value={model} onChange={setModel} className="w-full" />}
@@ -110,10 +118,10 @@ export function KreaStudio() {
       <button onClick={() => photoRef.current?.click()} aria-label="Attach photo" title="Attach photo" className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><Paperclip size={17} /></button>
       {<div className="flex rounded-full bg-muted/60 p-0.5">{ASPECTS.map((a) => <button key={a} onClick={() => setAspect(a)} className={`h-8 rounded-full px-3 text-[11px] font-semibold ${aspect === a ? "bg-background text-foreground shadow" : "text-muted-foreground"}`}>{a}</button>)}</div>}
 
-      <button onClick={() => setReview(true)} disabled={!prompt.trim()} aria-label="Review generation"
-        className="ml-auto grid size-10 place-items-center rounded-full bg-foreground text-background transition disabled:opacity-30">
+      <Button onClick={reviewRequest} disabled={!prompt.trim()} aria-label="Review generation"
+        className="ml-auto size-10 rounded-full bg-foreground text-background">
         <ArrowUp size={18} />
-      </button>
+      </Button>
     </div>
   </div>;
 
@@ -161,6 +169,7 @@ export function KreaStudio() {
       </div>
     </>}
 
+    {greetingReply && <aside role="status" aria-label="Aurora greeting" className="mx-auto mb-28 max-w-3xl space-y-2 border-t border-border px-4 py-4"><p className="text-sm">Hey! Glad you’re here. What are we creating today?</p><Button asChild variant="outline" size="sm"><Link to="/video-agent-classic"><MessageSquare className="size-4" />Talk with Director</Link></Button></aside>}
     {review && <div role="dialog" aria-label="Review generation" className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-xl"><div className="w-full max-w-md space-y-4 rounded-3xl border border-border bg-card/95 p-6 shadow-2xl"><h2 className="text-xl font-semibold">Review before generating</h2><p className="text-sm text-muted-foreground">{isGreeting ? "Tell Aurora what you want to create. A greeting is not a generation request." : prompt}</p><dl className="grid grid-cols-2 gap-2 text-sm"><dt>Type</dt><dd>{tool}</dd><dt>Model</dt><dd>{tool === "video" ? VIDEO_MODELS.find(m => m[0] === model)?.[1] : KIE_IMAGE_FAMILIES.find((f) => f.id === imageModel)?.name}</dd><dt>Aspect</dt><dd>{aspect}</dd>{tool === "video" && <><dt>Length</dt><dd>{duration}s</dd></>}<dt>Credit estimate</dt><dd>Not available — verify before purchase</dd></dl><div className="flex gap-3"><button className="rounded-xl border border-border px-4 py-2" onClick={() => setReview(false)}>Keep planning</button><button className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40" disabled={!canRun || isGreeting} onClick={() => void run()}>Confirm generation</button></div></div></div>}
     {open?.url && <div role="dialog" aria-label="Preview" className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur" onClick={() => setOpen(null)}>
       <div className="flex max-h-full max-w-4xl flex-col gap-3" onClick={(e) => e.stopPropagation()}>

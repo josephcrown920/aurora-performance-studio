@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reviewAdSkills } from './ad-skills';
 
 export const adChannels = ['meta', 'tiktok', 'spotify', 'google'] as const;
 export const campaignBriefSchema = z.object({
@@ -8,7 +9,8 @@ export const campaignBriefSchema = z.object({
   objective: z.string().trim().min(1).max(80), locations: z.array(z.string().trim().min(1).max(80)).min(1).max(30),
   dailyBudget: z.number().finite().positive().max(1000), days: z.number().int().min(1).max(60),
   language: z.string().trim().min(1).max(80),
-  tracking: z.object({ id: z.string().trim().max(150), event: z.enum(['page_view', 'outbound_click', 'lead', 'purchase']), consent: z.boolean() }),
+  targeting: z.object({ ages: z.array(z.string().max(20)).max(10), gender: z.enum(['all', 'male', 'female']), interests: z.array(z.string().max(80)).max(50), advantage: z.boolean(), placements: z.array(z.string().max(100)).max(30), automaticPlacements: z.boolean() }).default({ ages: [], gender: 'all', interests: [], advantage: true, placements: [], automaticPlacements: true }),
+  tracking: z.object({ id: z.string().trim().max(150), event: z.enum(['page_view', 'outbound_click', 'lead', 'purchase']), consent: z.boolean(), method: z.enum(['pixel', 'capi', 'pixel_and_capi']).default('pixel') }),
 });
 export type CampaignBrief = z.infer<typeof campaignBriefSchema>;
 export function buildCampaignPlan(input: unknown) {
@@ -27,6 +29,7 @@ export function buildCampaignPlan(input: unknown) {
     ],
     blockers,
     trackingStatus: 'configuration_only' as const,
+    skills: reviewAdSkills(brief),
     recommendations: ['Review every claim and the platform-specific copy limits.', 'Verify destination, rights, targeting availability and conversion receipt before launch.', 'Do not change budgets from forecasts; wait for real account results.'],
   };
 }

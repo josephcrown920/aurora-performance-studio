@@ -75,7 +75,7 @@ export function AgenticAdsStudio() {
         {(Object.keys(NATIVE) as NativePlatform[]).map((p) => <button key={p} type="button" className={chip(platform === p)} onClick={() => choosePlatform(p)}>{NATIVE[p].label}</button>)}
       </div>
 
-      <AdsOperationsPanel channel={platform.startsWith("tiktok") ? "tiktok" : platform === "google" ? "google" : "meta"} campaign={{ name, objective: obj.label, dailyBudget: daily, days, locations: t.locations, destination: link }} onCopy={(nextText, nextHeadline) => { setText(nextText); setHeadline(nextHeadline); setStep(2); }} />
+      <AdsOperationsPanel channel={platform.startsWith("tiktok") ? "tiktok" : platform === "google" ? "google" : "meta"} campaign={{ name, objective: obj.label, dailyBudget: daily, days, locations: t.locations, destination: link, targeting: { ages: t.ages, gender: t.gender, interests: t.interests, advantage: t.advantage, placements: places, automaticPlacements: autoPlace } }} onCopy={(nextText, nextHeadline) => { setText(nextText); setHeadline(nextHeadline); setStep(2); }} />
 
       <ol className="mt-5 grid grid-cols-4 gap-1 text-center">
         {steps.map((s, i) => <li key={s}><button type="button" onClick={() => setStep(i)} className={`w-full border-b-2 pb-2 text-xs font-bold uppercase tracking-wider ${i === step ? "border-primary text-foreground" : i < step ? "border-primary/40 text-primary" : "border-border text-muted-foreground"}`}>{s}</button></li>)}
@@ -89,12 +89,12 @@ export function AgenticAdsStudio() {
               {def.objectives.map((o) => <button key={o.id} type="button" onClick={() => setObjective(o.id)} className={`rounded-xl border p-3 text-left ${objective === o.id ? "border-primary bg-primary/10" : "border-border"}`}><span className="font-semibold">{o.label}</span><span className="block text-xs text-muted-foreground">{o.hint}</span></button>)}
             </div>
           </div>
-          <p className="rounded-xl bg-primary/10 p-3 text-xs"><Bot className="mr-1 inline size-4 text-primary" />For music streams pick <b>Traffic</b>; for pure buzz pick <b>Video views</b> — it's the cheapest result on every platform.</p>
+          <p className="rounded-xl bg-primary/10 p-3 text-xs"><Bot className="mr-1 inline size-4 text-primary" />For destination visits consider <b>Traffic</b>; for awareness consider <b>Video views</b>. A click is not a verified music stream or conversion.</p>
         </>}
 
         {step === 1 && <>
           <div className="flex items-center justify-between rounded-xl border border-border p-3">
-            <div><p className="font-semibold">{platform.startsWith("tiktok") ? "Automatic targeting" : platform === "google" ? "Optimized targeting" : "Advantage+ audience"}</p><p className="text-xs text-muted-foreground">Let the platform find the cheapest fans. Recommended.</p></div>
+            <div><p className="font-semibold">{platform.startsWith("tiktok") ? "Automatic targeting" : platform === "google" ? "Optimized targeting" : "Advantage+ audience"}</p><p className="text-xs text-muted-foreground">Planning preference; supported hard limits and audience expansion vary by platform.</p></div>
             <button type="button" className={chip(t.advantage)} onClick={() => setT({ ...t, advantage: !t.advantage })}>{t.advantage ? "On" : "Off"}</button>
           </div>
           <div><p className="text-sm font-semibold">Locations</p>
@@ -111,8 +111,9 @@ export function AgenticAdsStudio() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div><p className="text-sm font-semibold">Budget</p><div className="mt-2 flex gap-2"><button type="button" className={chip(budgetType === "daily")} onClick={() => setBudgetType("daily")}>Daily</button><button type="button" className={chip(budgetType === "lifetime")} onClick={() => setBudgetType("lifetime")}>Lifetime</button></div>
               <label className="mt-3 block text-sm">${daily}/day · ${fmt(daily * days)} total<input type="range" min={MIN_DAILY} max={1000} step={5} value={daily} onChange={(e) => setDaily(+e.target.value)} className="w-full accent-[var(--primary)]" /></label></div>
-            <div><p className="text-sm font-semibold">Schedule · duration</p><label className="mt-2 block text-sm">{days} days<input type="range" min={1} max={60} value={days} onChange={(e) => setDays(+e.target.value)} className="w-full accent-[var(--primary)]" /></label>{days < 3 && <p className="text-xs text-destructive">Under 3 days stays in the learning phase — results cost more.</p>}</div>
+            <div><p className="text-sm font-semibold">Schedule · duration</p><label className="mt-2 block text-sm">{days} days<input type="range" min={1} max={60} value={days} onChange={(e) => setDays(+e.target.value)} className="w-full accent-[var(--primary)]" /></label>{days < 3 && <p className="text-xs text-muted-foreground">Short campaigns may not provide enough data to judge performance.</p>}</div>
           </div>
+          <div aria-label="Budget forecast" className="space-y-2 border-t border-border pt-3"><p className="text-xs font-semibold text-primary">Illustrative budget forecast · not live account data</p><div className="grid grid-cols-2 gap-3"><div><p className="text-xl font-semibold">~{fmt(chosen.reach)}</p><p className="text-xs text-muted-foreground">Estimated reach</p></div><div><p className="text-xl font-semibold">~{fmt(chosen.results)}</p><p className="text-xs text-muted-foreground">Estimated {obj.unit}</p></div></div><p className="text-xs text-muted-foreground">Existing Aurora planning assumptions: ${def.cpm} CPM and a 60% reach factor. Auction, frequency, geography and creative can change results; no provider forecast or conversion guarantee.</p></div>
         </>}
 
         {step === 2 && <>

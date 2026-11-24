@@ -2,6 +2,8 @@
 
 ## Available in this preview
 
+- Follow-up: budget controls show an immediate illustrative reach/results estimate using the existing planner CPM and 60% reach assumption, not a live platform prediction. Six local strategy skills review traffic intent, audience/geography, creative testing, Pixel/CAPI readiness, funnel reporting and approval. Age/gender/interests/placements now travel with the same validated draft, including JSON export. Pixel, CAPI and paired measurement can be selected as intent only. These changes do not supply an autonomous live optimizer or install/send tracking.
+
 - `/ads`: existing objectives, targeting, budgets, upload/export and pricing remain unchanged. Added campaign brief validation, deterministic standard-mode copy/creative directions, copy handoff into existing creative form, downloadable JSON draft and conversion-configuration review.
 - Tracking fields are configuration only: no tags installed, no conversion events sent, no claims of provider receipt.
 - All four requested channels have explicit setup-required states and unavailable metrics. No advertising write transport exists, so approval cannot accidentally launch a campaign. Future publish/spend/budget actions require separate explicit approval.
