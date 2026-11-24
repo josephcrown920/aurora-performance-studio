@@ -16,6 +16,7 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { cn } from "@/lib/utils";
 import { VoiceControls } from "@/components/guy/VoiceControls";
+import { ComputerUsePanel } from "@/components/agentic/ComputerUsePanel";
 
 export type CreativeMessage = {
   role: "user" | "assistant";
@@ -123,6 +124,7 @@ export function CreativeChat({
   const fileInput = useRef<HTMLInputElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [listening, setListening] = useState(false);
+  const [computerOpen, setComputerOpen] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rec = useRef<any>(null);
   function toggleMic() {
@@ -178,6 +180,10 @@ export function CreativeChat({
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
+      <details onToggle={(event) => setComputerOpen(event.currentTarget.open)}>
+        <summary className="cursor-pointer text-xs font-semibold text-primary">Computer Use</summary>
+        {computerOpen && <ComputerUsePanel />}
+      </details>
       {!compact && <div className="flex flex-wrap gap-1.5" aria-label="Quick starts">
         {[["Image", "Generate a photoreal image of "], ["Video", "Generate a 6-second video of "]].map(([label, text]) => (
           <Button key={label} type="button" variant="outline" size="sm" className="h-7 rounded-full border-border bg-card/40 px-3 text-[11px]" onClick={() => { setBrief(text ?? ""); textarea.current?.focus(); }}>{label}</Button>

@@ -55,3 +55,5 @@
 - Auth bootstrap subscribes before its initial read and rejects stale reads after auth events or unmount; returning-session and fresh-session safety timers are separate so delayed reads cannot overwrite sign-in or sign-out.
 - /video-agent mounts Aurora Imagine, with the existing conversational director retained at /video-agent-classic; presets prepare video prompts without starting paid jobs.
 - Shared MCP navigation opens /connect, not the protocol-only /mcp endpoint, so creators reach the existing setup and key controls.
+- Agentic Ads extends the existing planning form with validated deterministic drafts and configuration-only tracking; live ads transports stay unavailable until verified account connections exist, so forecasts never become metrics and no write can bypass approval.
+- Computer Use lives in shared CreativeChat and uses authenticated single-request Browserless offline pages on a fixed public-documentation allowlist; all remote network requests, scripts, forms, credentials and sensitive actions are blocked, so missing isolation or credentials never becomes unrestricted browser access.

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AGE_RANGES, INTERESTS, MIN_DAILY, NATIVE, planCampaigns, type NativePlatform, type Targeting } from "@/lib/ads/platforms";
 import { validateVisualMedia } from "@/lib/media-input";
+import { AdsOperationsPanel } from "@/components/agentic/AdsOperationsPanel";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const CTAS = ["Listen now", "Learn more", "Watch more", "Follow", "Send WhatsApp message", "Shop now", "Sign up", "Book now"];
@@ -68,11 +69,13 @@ export function AgenticAdsStudio() {
     <section className="mx-auto max-w-5xl px-4 pb-8 pt-20">
       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">Aurora Ads Agent</p>
       <h1 className="mt-2 text-4xl font-black uppercase tracking-tight sm:text-6xl">Create campaign.</h1>
-      <p role="status" className="mt-3 max-w-xl text-muted-foreground">Planning and creative export only. Aurora does not publish, pay for, or optimize live campaigns. Forecasts are benchmark estimates, not connected account results.</p>
+      <p role="status" className="mt-3 max-w-xl text-muted-foreground">Campaign planning, copy and creative export. Live account reporting requires connected advertising access. Forecasts below are estimates, not account results; nothing is published or spent.</p>
 
       <div className="mt-6 flex flex-wrap gap-2">
         {(Object.keys(NATIVE) as NativePlatform[]).map((p) => <button key={p} type="button" className={chip(platform === p)} onClick={() => choosePlatform(p)}>{NATIVE[p].label}</button>)}
       </div>
+
+      <AdsOperationsPanel channel={platform.startsWith("tiktok") ? "tiktok" : platform === "google" ? "google" : "meta"} campaign={{ name, objective: obj.label, dailyBudget: daily, days, locations: t.locations, destination: link }} onCopy={(nextText, nextHeadline) => { setText(nextText); setHeadline(nextHeadline); setStep(2); }} />
 
       <ol className="mt-5 grid grid-cols-4 gap-1 text-center">
         {steps.map((s, i) => <li key={s}><button type="button" onClick={() => setStep(i)} className={`w-full border-b-2 pb-2 text-xs font-bold uppercase tracking-wider ${i === step ? "border-primary text-foreground" : i < step ? "border-primary/40 text-primary" : "border-border text-muted-foreground"}`}>{s}</button></li>)}

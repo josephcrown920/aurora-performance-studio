@@ -1,3 +1,10 @@
+## Nov 24 Agentic Ads and Computer Use
+- [x] Add validated standard-mode campaign drafts, three editable copy directions, creative guidance, tracking configuration and explicit unavailable reporting inside existing Ads; no ad mutation transport or fake metrics.
+- [x] Add protected Computer Use inside shared CreativeChat: one offline isolated Browserless action, screenshots/logs, fixed public hosts, approval, stop and timeout; sensitive actions blocked rather than simulated.
+- [x] 34 focused tests passed; signed-in draft-to-copy flow, authenticated setup-required 503, signed-out 401 and phone layout verified; automatic build OK. No paid browser/provider calls or publishing; standalone typecheck not run separately under harness rules.
+- [ ] Live advertising/reporting: no Meta/Google advertising connection, TikTok Marketing advertiser credentials or approved Spotify advertising access. Existing TikTok profile/Spark features remain separate.
+- [ ] Live Computer Use proof: BROWSERLESS_API_TOKEN absent. Arbitrary domains, logged-in sessions, form/typing actions and autonomous multi-step execution intentionally unavailable pending a stronger reviewed provider isolation contract.
+
 ## Nov 24 requested four repairs
 - [x] Expose the Visual Studio map through the existing account-scoped document and actions.
 - [x] Mount Aurora Imagine at /video-agent with usable viral presets and existing agent access.

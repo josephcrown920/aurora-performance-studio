@@ -115,6 +115,7 @@ import { Route as AdminSmokeRouteImport } from './routes/admin.smoke'
 import { Route as AdminSocialStudioRouteImport } from './routes/admin.social-studio'
 import { Route as AdminTemplatesRouteImport } from './routes/admin.templates'
 import { Route as AdminWorkflowsRouteImport } from './routes/admin.workflows'
+import { Route as ApiAgentComputerUseRouteImport } from './routes/api/agent-computer-use'
 import { Route as ApiBalanceRouteImport } from './routes/api/balance'
 import { Route as ApiContentAgentRouteImport } from './routes/api/content-agent'
 import { Route as ApiEstimateRouteImport } from './routes/api/estimate'
@@ -797,6 +798,11 @@ const AdminWorkflowsRoute = AdminWorkflowsRouteImport.update({
 } as any).lazy(() =>
   import('./routes/admin.workflows.lazy').then((d) => d.Route),
 )
+const ApiAgentComputerUseRoute = ApiAgentComputerUseRouteImport.update({
+  id: '/api/agent-computer-use',
+  path: '/api/agent-computer-use',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBalanceRoute = ApiBalanceRouteImport.update({
   id: '/api/balance',
   path: '/api/balance',
@@ -1502,6 +1508,7 @@ export interface FileRoutesByFullPath {
   '/admin/social-studio': typeof AdminSocialStudioRoute
   '/admin/templates': typeof AdminTemplatesRoute
   '/admin/workflows': typeof AdminWorkflowsRoute
+  '/api/agent-computer-use': typeof ApiAgentComputerUseRoute
   '/api/balance': typeof ApiBalanceRoute
   '/api/content-agent': typeof ApiContentAgentRoute
   '/api/estimate': typeof ApiEstimateRoute
@@ -1725,6 +1732,7 @@ export interface FileRoutesByTo {
   '/admin/social-studio': typeof AdminSocialStudioRoute
   '/admin/templates': typeof AdminTemplatesRoute
   '/admin/workflows': typeof AdminWorkflowsRoute
+  '/api/agent-computer-use': typeof ApiAgentComputerUseRoute
   '/api/balance': typeof ApiBalanceRoute
   '/api/content-agent': typeof ApiContentAgentRoute
   '/api/estimate': typeof ApiEstimateRoute
@@ -1950,6 +1958,7 @@ export interface FileRoutesById {
   '/admin/social-studio': typeof AdminSocialStudioRoute
   '/admin/templates': typeof AdminTemplatesRoute
   '/admin/workflows': typeof AdminWorkflowsRoute
+  '/api/agent-computer-use': typeof ApiAgentComputerUseRoute
   '/api/balance': typeof ApiBalanceRoute
   '/api/content-agent': typeof ApiContentAgentRoute
   '/api/estimate': typeof ApiEstimateRoute
@@ -2176,6 +2185,7 @@ export interface FileRouteTypes {
     | '/admin/social-studio'
     | '/admin/templates'
     | '/admin/workflows'
+    | '/api/agent-computer-use'
     | '/api/balance'
     | '/api/content-agent'
     | '/api/estimate'
@@ -2399,6 +2409,7 @@ export interface FileRouteTypes {
     | '/admin/social-studio'
     | '/admin/templates'
     | '/admin/workflows'
+    | '/api/agent-computer-use'
     | '/api/balance'
     | '/api/content-agent'
     | '/api/estimate'
@@ -2623,6 +2634,7 @@ export interface FileRouteTypes {
     | '/admin/social-studio'
     | '/admin/templates'
     | '/admin/workflows'
+    | '/api/agent-computer-use'
     | '/api/balance'
     | '/api/content-agent'
     | '/api/estimate'
@@ -2832,6 +2844,7 @@ export interface RootRouteChildren {
   WorkflowsRoute: typeof WorkflowsRoute
   BeatReelLazyRoute: typeof BeatReelLazyRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ApiAgentComputerUseRoute: typeof ApiAgentComputerUseRoute
   ApiBalanceRoute: typeof ApiBalanceRoute
   ApiContentAgentRoute: typeof ApiContentAgentRoute
   ApiEstimateRoute: typeof ApiEstimateRoute
@@ -3694,6 +3707,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/workflows'
       preLoaderRoute: typeof AdminWorkflowsRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/api/agent-computer-use': {
+      id: '/api/agent-computer-use'
+      path: '/api/agent-computer-use'
+      fullPath: '/api/agent-computer-use'
+      preLoaderRoute: typeof ApiAgentComputerUseRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/balance': {
       id: '/api/balance'
@@ -4697,6 +4717,7 @@ const rootRouteChildren: RootRouteChildren = {
   BeatReelLazyRoute: BeatReelLazyRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ApiAgentComputerUseRoute: ApiAgentComputerUseRoute,
   ApiBalanceRoute: ApiBalanceRoute,
   ApiContentAgentRoute: ApiContentAgentRoute,
   ApiEstimateRoute: ApiEstimateRoute,
