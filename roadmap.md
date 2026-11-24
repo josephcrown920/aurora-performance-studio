@@ -1,3 +1,8 @@
+## Nov 24 Visual Studio node canvas and phone sheet (draft only)
+- [x] Add pure graph mapping and reference grouping/summary tests without changing StudioDocument.
+- [ ] Add NodeCanvas and MobileStudioSheet over existing Workspace actions; blocked on available workspace credits.
+- [ ] Integrate surfaces and scoped styles, verify signed-in desktop/mobile interactions and final full-suite results; blocked on available workspace credits.
+
 ## Nov 23 Visual Studio
 - [ ] Add integrated Visual Studio with Prompt Studio, reference library, style selection, owner-scoped saved drafts, Soul references and honest generation handling.
 - [ ] Test prompt rules, supported options, no-cost signed-in desktop/mobile flows, and inspect automatic build; commit and report remaining limitations.
