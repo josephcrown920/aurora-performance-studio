@@ -65,15 +65,15 @@ const START_FEATURES: Feature[] = [
 // Perform Anywhere (powered by Genjutsu) — every performance flow in one place.
 const PERFORM_FEATURES: Feature[] = [
   { to: "/perform-anywhere", label: "Perform Anywhere", icon: Wand2, previewImg: "/nav-previews/perform-anywhere.jpg", starred: true },
-  { to: "/grwm",             label: "Get Ready With Me", icon: Shirt },
-  { to: "/luxury-interior",  label: "Luxury Interior",   icon: Car },
-  { to: "/lipsync",          label: "Lip Sync",          icon: Mic, previewImg: "/nav-previews/lipsync.jpg" },
+  { to: "/grwm",             label: "Get Ready With Me", icon: Shirt, starred: true },
+  { to: "/luxury-interior",  label: "Luxury Interior",   icon: Car, starred: true },
+  { to: "/lipsync",          label: "Lip Sync",          icon: Mic, previewImg: "/nav-previews/lipsync.jpg", starred: true },
 ];
 
 // Flagship premium tools.
 const PREMIUM_FEATURES: Feature[] = [
-  { to: "/spin",        label: "TikTok30",           icon: Flame,    badge: "Premium" },
-  { to: "/soul",        label: "Soul Studio",        icon: Sparkles, badge: "Premium" },
+  { to: "/spin",        label: "TikTok30",           icon: Flame,    badge: "Premium", starred: true },
+  { to: "/soul",        label: "Soul Studio",        icon: Sparkles, badge: "Premium", starred: true },
   { to: "/video-agent", label: "Video Agent",        icon: Film,     badge: "Premium" },
   { to: "/multiangle",  label: "Multi-Angle Camera", icon: Camera,   previewImg: "/nav-previews/avatar.jpg" },
 ];
@@ -84,7 +84,7 @@ const STUDIO_FEATURES: Feature[] = [
   { to: "/studio",        label: "GUI Studio",        icon: Clapperboard, previewImg: "/nav-previews/studio.jpg" },
   { to: "/layers",        label: "Layers Studio",     icon: Layers },
   { to: "/canvas",        label: "FlowAurora Canvas", icon: Workflow },
-  { to: "/colors",        label: "Colors Studio",     icon: Palette },
+  { to: "/colors",        label: "Colors Studio",     icon: Palette, starred: true },
   { to: "/scene-builder", label: "Scene Builder",     icon: LayoutGrid, previewImg: "/nav-previews/scene-builder.jpg" },
   { to: "/library",       label: "My Video Library",  icon: Images },
 ];
@@ -203,7 +203,7 @@ function isActive(pathname: string, to: string) {
 function NavSection({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+      <p className="nav-section-label px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest">
         {label}
       </p>
       {children}
@@ -215,28 +215,29 @@ function LiveNavItem({ f, active, onClick, hiddenBadge }: { f: Feature; active: 
   const className = cn(
     "group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm no-underline transition-all duration-150",
     active
-      ? "hub-nav-item bg-[var(--hub-lime)] text-[var(--hub-lime-foreground)]"
-      : "hub-nav-item text-foreground hover:bg-accent/40",
+      ? "nav-item-active"
+      : "hover:bg-accent/40",
   );
   const content = (
     <>
       <span
         className={cn(
           "flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors",
-          active ? "bg-background/20" : "aurora-glass group-hover:bg-accent/50",
+          active ? "bg-primary-foreground/20" : "aurora-glass group-hover:bg-accent/50",
         )}
       >
         <f.icon className="size-3.5" />
       </span>
       <span
         className={cn(
-          "font-medium flex-1 min-w-0 inline-flex items-center gap-1.5",
+          "flex-1 min-w-0 inline-flex items-center gap-1.5 font-semibold tracking-wide",
+          !active && "nav-gold-text",
         )}
       >
         {f.label}
         {f.starred && (
           <Star
-            className="size-3 shrink-0 fill-[var(--hub-lime)] text-[var(--hub-lime)]"
+            className="nav-gold-star size-3.5 shrink-0"
             aria-label="Featured"
           />
         )}

@@ -238,3 +238,5 @@
 - [ ] Sidebar fixes (need specifics from user)
 - [ ] Ads studio richer with photos
 - [ ] Real in-app TikTok30 batch test
+
+- [ ] Sign-in not remembered: app asks to sign in every time (investigate session persistence on live site)

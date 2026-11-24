@@ -24,7 +24,8 @@ import {
 import { SKILLS, buildSystemPrompt } from "@/features/creative-studio/lib/aurora-skills";
 import { primeSpeech, speak, stopSpeech } from "@/features/creative-studio/lib/aurora-voice";
 import { classifySeedanceReferenceError, isLasAssetReference } from "@/features/creative-studio/lib/seedance-reference";
-import { FeatureShowcase } from "@/features/creative-studio/components/FeatureShowcase";
+import { VideoPresetStrip } from "@/features/creative-studio/components/VideoPresetStrip";
+import { buildPresetVideoPrompt, getVideoAgentPreset, presetCameraMove } from "@/features/creative-studio/lib/video-presets";
 import { isChatOnly } from "@/lib/chat-only";
 import { AgentStream } from "@/features/creative-studio/components/AgentStream";
 import { kieImage, kieVideo } from "@/lib/kie-client";
@@ -205,6 +206,7 @@ export function ClassicVideoAgent() {
   const [referenceError, setReferenceError] = useState("");
   const [creations, setCreations] = useState<Creation[]>([]);
   const [busy, setBusy] = useState(false);
+  const [activePreset, setActivePreset] = useState<string | null>(null);
   const [bg, setBg] = useState<BgTheme>("moon");
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
@@ -396,6 +398,24 @@ export function ClassicVideoAgent() {
     setCreations((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   };
 
+  // Presets load into video mode for review — they never start a paid render by themselves.
+  const pickPreset = (id: string) => {
+    const t = getVideoAgentPreset(id);
+    if (!t) return;
+    const idea = activePreset ? "" : prompt;
+    setActivePreset(id);
+    setMode("video");
+    setAspect("9:16");
+    setCameraMove(presetCameraMove(t));
+    setPrompt(buildPresetVideoPrompt(t, idea));
+    setModelMenuOpen(false);
+  };
+
+  const clearPreset = () => {
+    setActivePreset(null);
+    setPrompt("");
+  };
+
   const pickModel = (id: string) => {
     if (mode === "image") setImageModel(id);
     else setVideoModel(id);
@@ -437,7 +457,10 @@ export function ClassicVideoAgent() {
       },
       ...prev,
     ]);
-    if (!override?.text) setPrompt("");
+    if (!override?.text) {
+      setPrompt("");
+      setActivePreset(null);
+    }
     setBusy(true);
 
     try {
@@ -778,7 +801,7 @@ export function ClassicVideoAgent() {
 
         <section className="aurora-hero">
           <AgentStream onPick={(t) => setPrompt(t)} />
-          <FeatureShowcase />
+          <VideoPresetStrip activeId={activePreset} onPick={pickPreset} />
 
           <div className="aurora-mode-switch">
             <button
@@ -871,6 +894,12 @@ export function ClassicVideoAgent() {
           </div>
 
           <div className="aurora-prompt-card">
+            {activePreset && (
+              <span className="aurora-preset-chip">
+                Preset: {getVideoAgentPreset(activePreset)?.title}
+                <button type="button" aria-label="Remove preset" onClick={clearPreset}>×</button>
+              </span>
+            )}
             <div className="aurora-prompt-top">
               <button
                 className={`aurora-add-btn ${refs.length ? "has-ref" : ""}`}
