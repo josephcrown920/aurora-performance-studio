@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUpRight, Check, Download, Film, ImagePlus, Loader2, Plus, Sparkles, Wand2 } from "lucide-react";
+import { ArrowUpRight, Check, Download, Film, ImagePlus, Loader2, Plus, Sparkles, Wand2, Network, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +17,7 @@ import { LibraryPanel } from "./LibraryPanel";
 import { ElementCards, PromptStudio } from "./PromptStudio";
 import { SoulPicker } from "./SoulPicker";
 import { loadMedia, storeMedia } from "./media-store";
+import { NodeCanvas } from "./NodeCanvas";
 import "./visual-studio.css";
 
 type Result = { id: string; kind: "image" | "video"; url?: string; preview: boolean; fingerprint: string; title: string; credits: number; endpoint?: string };
@@ -36,6 +37,8 @@ function Workspace({ owner }: { owner: string }) {
   const [ready, setReady] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
   const [soulOpen, setSoulOpen] = useState(false);
+  const [view, setView] = useState<"map" | "inspector">("map");
+  const [referencesOpen, setReferencesOpen] = useState(false);
   const [error, setError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [status, setStatus] = useState("");
@@ -208,7 +211,9 @@ function Workspace({ owner }: { owner: string }) {
   if (!ready) return <div role="status" className="p-12">Restoring your project…</div>;
   return <main className="visual-studio-theme visual-workspace">
     <header className="visual-header"><div><p className="visual-eyebrow">Aurora / Creative workspace</p><h1 className="visual-display">Visual Studio</h1></div><div className="visual-header-actions"><span className="visual-save-state"><Check className="size-3" />{saveError ? "Save needs attention" : "Draft saved locally"}</span><Button variant="outline" asChild><Link to="/studio"><Film />Editor<ArrowUpRight /></Link></Button></div></header>
-    <div className="visual-workspace-grid"><section className="visual-production">
+    <div className="visual-view-switch" role="tablist" aria-label="Workspace view"><Button role="tab" aria-selected={view === "map"} variant={view === "map" ? "secondary" : "ghost"} onClick={() => setView("map")}><Network />Map</Button><Button role="tab" aria-selected={view === "inspector"} variant={view === "inspector" ? "secondary" : "ghost"} onClick={() => setView("inspector")}><SlidersHorizontal />Inspector</Button></div>
+    {view === "map" && <><NodeCanvas doc={doc} owner={owner} busy={busy} {...(result?.url ? { resultUrl: result.url } : {})} editReferences={() => setReferencesOpen(true)} editPrompt={() => setPromptOpen(true)} generate={() => void prepare()} />{busy && <p role="status" className="flex items-center gap-2 py-3"><Loader2 className="size-4 animate-spin" />{status || "Working…"}</p>}{(error || saveError) && <div role="alert" className="visual-error">{error || saveError}</div>}{result && <Button variant="outline" className="mt-3" onClick={() => void download()} disabled={!result.url}><Download />Download result</Button>}</>}
+    <div hidden={view !== "inspector"} className={`visual-workspace-grid ${view !== "inspector" ? "visual-inspector-hidden" : ""}`}><section className="visual-production">
       <div className="visual-project-row"><Input aria-label="Project title" value={doc.title} maxLength={100} onChange={e => patch({ title: e.target.value })} className="visual-project-title" disabled={busy} /><div className="visual-tabs" role="tablist" aria-label="Output type">{(["image", "video"] as const).map(kind => <Button key={kind} role="tab" aria-selected={doc.kind === kind} variant={doc.kind === kind ? "secondary" : "ghost"} disabled={busy} onClick={() => chooseModel(kind, kind === "image" ? MODEL_LIST[1]?.value ?? "google/nano-banana" : "seedance-2.0-mini")}>{kind === "image" ? <ImagePlus /> : <Film />}{kind === "image" ? "Image" : "Video"}</Button>)}</div></div>
       <div className="visual-preview" aria-label="Results preview">{result?.url ? <>{result.kind === "video" ? <video src={result.url} controls playsInline className="visual-result-media" /> : <img src={result.url} alt={`Generated result for ${result.title}`} className="visual-result-media" />}<span className="visual-result-label">{result.preview ? "Preview · up to 5s · 480p" : "Result"}</span></> : <div className="visual-empty-preview"><span className="visual-empty-symbol"><Sparkles /></span><h2 className="visual-display">Your next frame.</h2><span className="visual-preview-label">No generations yet</span></div>}{busy && <div className="visual-status-overlay" role="status"><Loader2 className="size-5 animate-spin" />{status || "Working…"}</div>}</div>
       {result && <div className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="text-xs text-muted-foreground">{result.credits} Aura · {result.title}{result.endpoint ? ` · ${result.endpoint}` : ""}</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => void download()} disabled={!result.url}><Download />Download</Button>{previewMatch && <Button size="sm" disabled={busy} onClick={() => void prepare(true)}>Review full render<ArrowUpRight /></Button>}</div></div>}
@@ -218,6 +223,7 @@ function Workspace({ owner }: { owner: string }) {
       {(error || saveError || cap.blocker) && <div role="alert" className="visual-error">{error || cap.blocker || saveError}</div>}
       <footer className="visual-generate-row"><div><span className="text-xs text-muted-foreground">Estimated full output</span><p className="text-lg font-semibold">{estimatedAura(doc)} <span className="text-xs text-muted-foreground">Aura</span></p></div><Button size="lg" disabled={busy || !!cap.blocker} onClick={() => void prepare()}><Sparkles />{doc.kind === "video" ? "Generate preview" : "Generate image"}<ArrowUpRight /></Button></footer>
     </section><aside className="visual-collection"><fieldset disabled={busy} className="min-w-0"><LibraryPanel look={doc.look} onLook={look => patch({ look })} onElement={addElement} /></fieldset></aside></div>
+    <Dialog open={referencesOpen} onOpenChange={setReferencesOpen}><DialogContent className="visual-studio-theme visual-prompt-modal p-5 overflow-y-auto"><DialogTitle>Elements & Look</DialogTitle><DialogDescription>{doc.elements.length}/{cap.maxRefs} references</DialogDescription><div className="flex gap-2"><Button variant="outline" disabled={busy} onClick={() => openUpload()}><Plus />Upload</Button><Button variant="outline" disabled={busy} onClick={() => { setReferencesOpen(false); setSoulOpen(true); }}>Soul identity</Button></div><ElementCards elements={doc.elements} update={(id, role) => patch({ elements: doc.elements.map(e => e.id === id ? { ...e, role } : e) })} remove={id => patch({ elements: doc.elements.filter(e => e.id !== id) })} reimport={id => openUpload(id)} /><fieldset disabled={busy}><LibraryPanel look={doc.look} onLook={look => patch({ look })} onElement={addElement} /></fieldset></DialogContent></Dialog>
     <input ref={uploadInput} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden aria-label="Reference files" onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; if (files.length) void upload(files); }} />
     {promptOpen && <PromptStudio doc={doc} setDoc={next => { setDoc(next); setError(""); }} close={() => setPromptOpen(false)} upload={() => openUpload()} reimport={id => openUpload(id)} addElement={addElement} openSoul={() => { setPromptOpen(false); setSoulOpen(true); }} busy={busy} />}
     {soulOpen && <SoulPicker owner={owner} close={() => setSoulOpen(false)} add={addReference} />}

@@ -29,6 +29,7 @@ import {
   Star,
   BarChart3,
   ScrollText,
+  Plug,
   Car,
   Shirt,
   type LucideIcon,
@@ -112,6 +113,7 @@ const CONTENT_FEATURES: Feature[] = [
 
 // ── More ───────────────────────────────────────────────────────────────────
 const MORE_FEATURES: Feature[] = [
+  { to: "/connect", label: "MCP & Connect", icon: Plug },
   { to: "/tools",       label: "All Tools",       icon: LayoutGrid },
   { to: "/cli",         label: "Aurora CLI",      icon: ScrollText },
   { to: "/admin/comfy", label: "ComfyUI (Admin)", icon: Workflow, adminOnly: true },

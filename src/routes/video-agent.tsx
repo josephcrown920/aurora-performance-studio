@@ -34,13 +34,13 @@ import { KreaStudio } from "@/components/agent/KreaStudio";
 export const Route = createFileRoute("/video-agent")({
   head: () => ({
     meta: [
-      { title: "Aurora Creative Studio — AI Images & Videos in Seconds" },
+      { title: "Aurora Imagine — Image & Video Studio" },
       {
         name: "description",
         content:
           "Create AI images and videos in seconds. Seedream, Seedance and Seed models — turn any idea into stunning visuals, no design skills needed.",
       },
-      { property: "og:title", content: "Aurora Creative Studio — AI Images & Videos" },
+      { property: "og:title", content: "Aurora Imagine — Image & Video Studio" },
       {
         property: "og:description",
         content:

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createAuthBootstrap } from "./auth-bootstrap";
 import { supabase } from "@/integrations/supabase/client";
 import { hasBackendEnv } from "@/integrations/backend-config";
 import type { Session, User } from "@supabase/supabase-js";
@@ -14,7 +15,7 @@ function storageKey(): string {
 
 /** Synchronously checks whether a Supabase session token is already stored in
  *  localStorage.  When true, getSession() is performing a background network
- *  token-refresh — we must wait for it, not time out after 8 s.
+ *  token-refresh — allow the longer returning-session safety window.
  *  Exported so layout chrome can optimistically render for returning users
  *  while the session is still being verified. */
 export function hasStoredSession(): boolean {
@@ -31,7 +32,7 @@ export function hasStoredSession(): boolean {
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser, ] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

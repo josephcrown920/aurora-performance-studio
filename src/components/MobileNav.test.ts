@@ -119,6 +119,14 @@ describe("MobileNav global Director's Room boundary", () => {
   }, 15_000);
 });
 describe("MobileNav grouping", () => {
+  test("MCP setup is reachable once in both shared menus", () => {
+    const branches = getGlobalMobileNavBranches({ isAdmin: false });
+    for (const sections of [branches.desktop, branches.mobileDrawer]) {
+      const links = sections.flatMap(section => section.features).filter(feature => feature.to === "/connect");
+      expect(links).toHaveLength(1);
+      expect(links[0]?.to).not.toBe("/mcp");
+    }
+  });
   test("Ads is reachable in both menus without a duplicate destination", () => {
     const branches = getGlobalMobileNavBranches({ isAdmin: false });
     for (const sections of [branches.desktop, branches.mobileDrawer]) {

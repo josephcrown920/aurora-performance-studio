@@ -2,8 +2,7 @@ import { safeChatMessages } from "@/lib/chat-sanitize.server";
 import { requireApiUser } from "@/lib/api-auth.server";
 import { createFileRoute } from "@tanstack/react-router";
 
-const ARK_BASE = process.env["ARK_BASE_URL"]?.trim() || "https://ark.ap-southeast.bytepluses.com/api/v3";
-const DEFAULT_MODEL = process.env["ARK_AGENT_MODEL"]?.trim() || "dola-seed-2-1-turbo-260628";
+const DEFAULT_MODEL = "dola-seed-2-1-turbo-260628";
 
 type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -32,8 +31,10 @@ async function ark(request: Request, path: string, init: RequestInit) {
   const key = getKey(request);
   if (!key) return json({ error: { code: "ARK_NOT_CONFIGURED", message: "ARK_API_KEY is not configured." } }, 503);
 
-  const response = await fetch(`${ARK_BASE}${path}`, {
+  const base = process.env["ARK_BASE_URL"]?.trim() || "https://ark.ap-southeast.bytepluses.com/api/v3";
+  const response = await fetch(`${base}${path}`, {
     ...init,
+    signal: AbortSignal.any([request.signal, AbortSignal.timeout(60000)]),
     headers: {
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
@@ -41,10 +42,9 @@ async function ark(request: Request, path: string, init: RequestInit) {
     },
   });
 
-  const body = await response.text();
-  return new Response(body, {
+  return new Response(response.body, {
     status: response.status,
-    headers: { "Content-Type": response.headers.get("content-type") || "application/json" },
+    headers: { "Content-Type": response.headers.get("content-type") || "application/json", "Cache-Control": "no-store" },
   });
 }
 
@@ -67,7 +67,7 @@ export const Route = createFileRoute("/api/canvas/modelark")({
 
         // Responses API is the canonical agent/tool-calling path used by Aurora.
         const payload: Record<string, unknown> = {
-          model: body.model || DEFAULT_MODEL,
+          model: body.model || process.env["MODELARK_TEXT_MODEL"]?.trim() || process.env["ARK_AGENT_MODEL"]?.trim() || DEFAULT_MODEL,
           input: Array.isArray(body.input) ? safeChatMessages(body.input as { role?: unknown; content?: unknown }[]) : (body.input ?? messages),
         };
 

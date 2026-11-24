@@ -1,7 +1,29 @@
+## Nov 24 Ads follow-up
+- [ ] Reproduce and repair Aurora Imagine greeting opening image-generation review from IMG_6216–6218 without paid calls.
+- [ ] Make Imagine conversational through the existing authenticated agent service; verify Responses API wiring and keep media generation explicitly approved.
+- [ ] Clarify existing TikTok Spark authorization/export versus live campaign access, and Spotify advertising setup versus music API access.
+- [ ] Show reach estimates alongside budget controls and preserve age, gender, interests, country and placements in campaign drafts.
+- [ ] Add standard-mode traffic/conversion planning skills and explicit Pixel / Conversions API configuration limits.
+- [ ] Verify focused rules and no-cost signed-in draft flow; keep autonomous live optimization blocked on advertising access.
+
+## Nov 24 Agentic Ads and Computer Use
+- [x] Add validated standard-mode campaign drafts, three editable copy directions, creative guidance, tracking configuration and explicit unavailable reporting inside existing Ads; no ad mutation transport or fake metrics.
+- [x] Add protected Computer Use inside shared CreativeChat: one offline isolated Browserless action, screenshots/logs, fixed public hosts, approval, stop and timeout; sensitive actions blocked rather than simulated.
+- [x] 34 focused tests passed; signed-in draft-to-copy flow, authenticated setup-required 503, signed-out 401 and phone layout verified; automatic build OK. No paid browser/provider calls or publishing; standalone typecheck not run separately under harness rules.
+- [ ] Live advertising/reporting: no Meta/Google advertising connection, TikTok Marketing advertiser credentials or approved Spotify advertising access. Existing TikTok profile/Spark features remain separate.
+- [ ] Live Computer Use proof: BROWSERLESS_API_TOKEN absent. Arbitrary domains, logged-in sessions, form/typing actions and autonomous multi-step execution intentionally unavailable pending a stronger reviewed provider isolation contract.
+
+## Nov 24 requested four repairs
+- [x] Expose the Visual Studio map through the existing account-scoped document and actions.
+- [x] Mount Aurora Imagine at /video-agent with usable viral presets and existing agent access.
+- [x] Expose MCP connection navigation through /connect, not the protocol endpoint.
+- [x] Apply and test auth event race guards with 15s returning-session / 8s fresh-session timeouts.
+- [x] Verify no-cost signed-in desktop/mobile flows: uploaded reference, role and prompt survive reload, map/inspector switching, Imagine preset review, MCP setup navigation and retained Director. 34 focused tests pass, automatic build OK, no browser page errors; no publishing or paid generations.
+
 ## Nov 24 Visual Studio node canvas and phone sheet (draft only)
 - [x] Add pure graph mapping and reference grouping/summary tests without changing StudioDocument.
-- [ ] Add NodeCanvas and MobileStudioSheet over existing Workspace actions; blocked on available workspace credits.
-- [ ] Integrate surfaces and scoped styles, verify signed-in desktop/mobile interactions and final full-suite results; blocked on available workspace credits.
+- [x] Add NodeCanvas and mobile-compatible reference dialog over existing Workspace actions.
+- [x] Integrate surfaces and scoped styles, verify signed-in desktop/mobile interactions and focused regressions; full-suite/provider verification remains outside this bounded repair.
 
 ## Nov 23 Visual Studio
 - [ ] Add integrated Visual Studio with Prompt Studio, reference library, style selection, owner-scoped saved drafts, Soul references and honest generation handling.
