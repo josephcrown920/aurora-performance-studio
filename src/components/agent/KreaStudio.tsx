@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Image as ImageIcon, Film, Scissors, Paperclip, X, Loader2, Download, ArrowUp, Trash2, Sparkles } from "lucide-react";
+import { Image as ImageIcon, Film, Scissors, Paperclip, X, Loader2, Download, ArrowUp, Trash2, Sparkles, Menu, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { kieImage, kieVideo } from "@/lib/kie-client";
 import { KIE_IMAGE_FAMILIES } from "@/lib/kie-image";
 import { ModelChips } from "@/components/guy/ModelChips";
 import { putEditorHandoff } from "@/lib/genjutsu-handoff";
-import { STUDIO_TEMPLATES } from "@/lib/template-studio";
-import library from "@/features/visual-studio/assets/library.asset.json";
-import garden from "@/features/visual-studio/assets/garden.asset.json";
-import pool from "@/features/visual-studio/assets/pool.asset.json";
-import field from "@/features/visual-studio/assets/field.asset.json";
-import atrium from "@/features/visual-studio/assets/atrium.asset.json";
-import courtyard from "@/features/visual-studio/assets/courtyard.asset.json";
+import { Button } from "@/components/ui/button";
+import { VideoPresetStrip } from "@/features/creative-studio/components/VideoPresetStrip";
+import { buildPresetVideoPrompt, getVideoAgentPreset } from "@/features/creative-studio/lib/video-presets";
+import "@/features/visual-studio/visual-studio.css";
+import "./imagine-studio.css";
 
 type Tool = "image" | "video";
 type Item = { id: string; tool: Tool; prompt: string; url?: string; status: "running" | "done" | "failed"; error?: string; at: number; aspect: string };
@@ -36,24 +34,6 @@ const IDEAS: Record<Tool, string[]> = {
   image: ["Rapper in a red puffer on a Lagos rooftop at golden hour, 35mm film", "Neon studio portrait, chrome jewellery, cinematic rim light", "Album cover: lone figure in a desert, painterly 3D"],
   video: ["Slow dolly-in on an artist singing in a rain-soaked street at night", "Drone orbit around a performer on a yacht at sunset", "Handheld close-up, artist laughing backstage, warm film grain"],
 };
-// Aurora tools shown as visual entry points, each with real Aurora media.
-const TOOL_CARDS = [
-  { to: "/perform-anywhere", title: "Perform Anywhere", note: "Your moves, any world", image: courtyard.url },
-  { to: "/lipsync", title: "Lip Sync", note: "Make any face sing", image: library.url },
-  { to: "/multiangle", title: "Multi-Angle Camera", note: "Every angle from one photo", image: atrium.url },
-  { to: "/spin", title: "TikTok30", note: "30 posts from one idea", image: pool.url },
-  { to: "/grwm", title: "Get Ready With Me", note: "Mirror clip to styled scene", image: garden.url },
-  { to: "/layers", title: "Layers", note: "Compose & edit images", image: field.url },
-] as const;
-const INSPIRATION: { image: string; tool: Tool; prompt: string }[] = [
-  { image: library.url, tool: "image", prompt: "Wood-paneled classic library, warm lamplight, leather chairs, 35mm film" },
-  { image: garden.url, tool: "video", prompt: "Slow push-in through a sculptural garden at golden hour, soft haze" },
-  { image: pool.url, tool: "image", prompt: "Steaming geothermal pool among dark rocks, moody overcast light" },
-  { image: field.url, tool: "image", prompt: "Grassy field with a vintage couch at sunset, editorial wide shot" },
-  { image: atrium.url, tool: "video", prompt: "Drone glide through a golden glass atrium, reflections and warm light" },
-  { image: courtyard.url, tool: "image", prompt: "Old European courtyard, cobblestones, soft morning light" },
-];
-
 const aspectClass = (a: string) => (a === "16:9" ? "aspect-video" : a === "1:1" ? "aspect-square" : "aspect-[9/16]");
 
 export function KreaStudio() {
@@ -76,14 +56,22 @@ export function KreaStudio() {
 
   const canRun = !!user && prompt.trim().length > 2;
   const isGreeting = /^(hi|hey|hello|yo|sup|good (morning|afternoon|evening))[!.?\s]*$/i.test(prompt.trim());
-  const current = TOOLS.find((t) => t.id === tool)!;
-  const viralPresets = STUDIO_TEMPLATES.filter(t => t.category === "Viral");
+  const current = TOOLS.find((t) => t.id === tool) ?? TOOLS[0];
+  const pickPreset = (id: string) => {
+    const preset = getVideoAgentPreset(id);
+    if (!preset) return;
+    setPrompt(buildPresetVideoPrompt(preset, selectedPreset ? undefined : prompt));
+    setSelectedPreset(id);
+    setTool("video");
+    setAspect("9:16");
+    setReview(false);
+  };
 
   async function run() {
     if (!user) { window.location.assign("/auth"); return; }
     if (!canRun || isGreeting || !review) return;
     setReview(false);
-    const item: Item = { id: crypto.randomUUID(), tool, prompt: prompt.trim() || current.label, status: "running", at: Date.now(), aspect };
+    const item: Item = { id: crypto.randomUUID(), tool, prompt: prompt.trim() || current?.label || "Creation", status: "running", at: Date.now(), aspect };
     setFeed((f) => [item, ...f]);
     const patch = (p: Partial<Item>) => setFeed((f) => f.map((i) => (i.id === item.id ? { ...i, ...p } : i)));
     try {
@@ -105,11 +93,11 @@ export function KreaStudio() {
   const pill = (on: boolean) => `inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition ${on ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
   const empty = feed.length === 0;
 
-  const composer = <div className="w-full rounded-[28px] border border-border bg-card/90 p-2 shadow-2xl backdrop-blur-xl">
+  const composer = <div className="imagine-composer w-full rounded-[28px] border border-border bg-card/90 p-2 backdrop-blur-xl">
     {photo && <div className="flex flex-wrap gap-2 px-3 pt-2">
       {photo && <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs"><ImageIcon size={12} />{photo.name.slice(0, 22)}<button aria-label="Remove photo" onClick={() => setPhoto(null)}><X size={12} /></button></span>}
     </div>}
-    <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={empty ? 3 : 2} placeholder={current.hint}
+    <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={empty ? 3 : 2} placeholder={current?.hint}
       onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); setReview(true); } }}
       className="w-full resize-none bg-transparent px-4 pt-3 text-base outline-none placeholder:text-muted-foreground" />
     <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
@@ -133,33 +121,27 @@ export function KreaStudio() {
     {TOOLS.map((t) => <button key={t.id} onClick={() => setTool(t.id)} className={pill(tool === t.id)}><t.icon size={14} />{t.label}</button>)}
   </div>;
 
-  return <div className="relative min-h-screen bg-background text-foreground">
-    <div aria-hidden className="pointer-events-none fixed inset-0 opacity-60" style={{ background: "radial-gradient(60% 40% at 50% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%)" }} />
+  return <div className="visual-studio-theme imagine-workspace relative min-h-screen bg-background text-foreground">
+
     <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border/60 bg-background/70 px-4 py-3 backdrop-blur-xl">
-      <span className="flex items-center gap-2 text-sm font-semibold tracking-tight"><Sparkles size={15} className="text-primary" />Aurora Imagine</span>
+      <Button variant="ghost" size="icon" aria-label="Open navigation menu" onClick={() => window.dispatchEvent(new Event("aurora-open-nav"))}><Menu className="size-4" /></Button>
+      <span className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={15} className="text-primary" />Aurora Imagine</span>
       <div className="ml-auto flex items-center gap-1">
         {feed.length > 0 && <button onClick={() => setFeed([])} className={pill(false)}><Trash2 size={13} />Clear</button>}
+        <Button asChild variant="ghost" size="sm"><Link to="/video-agent-classic"><MessageSquare className="size-4" /><span className="hidden sm:inline">Director</span></Link></Button>
         <Link to="/studio" search={{ mode: "edit" }} className={pill(false)}><Scissors size={13} />Editor</Link>
       </div>
     </header>
 
     {empty ? <main className="relative mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 pb-32 pt-12">
-      <h1 className="text-center text-5xl font-semibold tracking-tight md:text-6xl">Imagine</h1>
+      <h1 className="visual-display text-center text-5xl md:text-6xl">Imagine</h1>
       <p className="-mt-3 text-center text-sm text-muted-foreground">Create images and videos from your ideas.</p>
       <div className="max-w-full overflow-x-auto">{modes}</div>
       {composer}
       <div className="flex flex-wrap justify-center gap-2">{IDEAS[tool].map((idea) => <button key={idea} onClick={() => setPrompt(idea)} className="rounded-full border border-border bg-card/50 px-3.5 py-1.5 text-xs text-muted-foreground hover:border-foreground/40 hover:text-foreground">{idea}</button>)}</div>
-      <section aria-label="Aurora tools" className="w-full"><h2 className="mb-3 text-sm font-semibold">Start with a tool</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{TOOL_CARDS.map((card) => <Link key={card.to} to={card.to} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-card">
-        <img src={card.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-        <span className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
-        <span className="absolute inset-x-0 bottom-0 p-3"><strong className="block text-sm font-bold">{card.title}</strong><small className="text-[11px] text-muted-foreground">{card.note}</small></span>
-      </Link>)}</div></section>
-      <section aria-label="Made with Aurora" className="w-full"><h2 className="mb-3 text-sm font-semibold">Made with Aurora · tap to use the idea</h2><div className="columns-2 gap-3 sm:columns-3">{INSPIRATION.map((idea) => <button key={idea.image} onClick={() => { setTool(idea.tool); setPrompt(idea.prompt); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="group relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-2xl border border-border text-left">
-        <img src={idea.image} alt={idea.prompt} loading="lazy" className="w-full transition-transform duration-700 group-hover:scale-105" />
-        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/95 to-transparent p-3 text-[11px] leading-snug"><span className="mb-1 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase text-primary-foreground">{idea.tool}</span><span className="line-clamp-2 block">{idea.prompt}</span></span>
-      </button>)}</div></section>
-      {tool === "video" && <section aria-label="Video models and presets" className="w-full space-y-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur-xl"><h2 className="text-sm font-semibold">Viral effects & presets</h2><div className="flex gap-3 overflow-x-auto pb-2">{viralPresets.map(t => <button key={t.id} onClick={() => {setSelectedPreset(t.id);setPrompt(t.videoPrompt || t.blurb);setTool("video");}} className={`w-32 shrink-0 overflow-hidden rounded-xl border text-left ${selectedPreset===t.id?"border-primary":"border-border"}`}><img src={t.thumbnail} alt="" className="aspect-square w-full object-cover"/><span className="block p-2 text-xs">{t.title}</span></button>)}</div><p className="text-xs text-muted-foreground">Presets fill the prompt; this panel does not execute the full multi-step template pipeline.</p></section>}
+      <VideoPresetStrip activeId={selectedPreset} onPick={pickPreset} />
     </main> : <>
+      <div className="relative mx-auto max-w-3xl p-4"><VideoPresetStrip activeId={selectedPreset} onPick={pickPreset} /></div>
       <main className="relative columns-2 gap-2 p-2 pb-64 md:columns-3 xl:columns-5">
         {feed.map((i) => <figure key={i.id} className="group relative mb-2 break-inside-avoid overflow-hidden rounded-2xl bg-card">
           {i.status === "running" ? <div className={`${aspectClass(i.aspect)} flex flex-col items-center justify-center gap-2 bg-muted/40 animate-pulse`}><Loader2 className="animate-spin text-primary" /><span className="text-[11px] text-muted-foreground">Imagining…</span></div>
@@ -179,7 +161,7 @@ export function KreaStudio() {
       </div>
     </>}
 
-    {review && <div role="dialog" aria-label="Review generation" className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-xl"><div className="w-full max-w-md space-y-4 rounded-3xl border border-white/15 bg-card/95 p-6 shadow-2xl"><h2 className="text-xl font-semibold">Review before generating</h2><p className="text-sm text-muted-foreground">{isGreeting ? "Tell Aurora what you want to create. A greeting is not a generation request." : prompt}</p><dl className="grid grid-cols-2 gap-2 text-sm"><dt>Type</dt><dd>{tool}</dd><dt>Model</dt><dd>{tool === "video" ? VIDEO_MODELS.find(m => m[0] === model)?.[1] : KIE_IMAGE_FAMILIES.find((f) => f.id === imageModel)?.name}</dd><dt>Aspect</dt><dd>{aspect}</dd>{tool === "video" && <><dt>Length</dt><dd>{duration}s</dd></>}<dt>Credit estimate</dt><dd>Not available — verify before purchase</dd></dl><div className="flex gap-3"><button className="rounded-xl border border-border px-4 py-2" onClick={() => setReview(false)}>Keep planning</button><button className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40" disabled={!canRun || isGreeting} onClick={() => void run()}>Confirm generation</button></div></div></div>}
+    {review && <div role="dialog" aria-label="Review generation" className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-xl"><div className="w-full max-w-md space-y-4 rounded-3xl border border-border bg-card/95 p-6 shadow-2xl"><h2 className="text-xl font-semibold">Review before generating</h2><p className="text-sm text-muted-foreground">{isGreeting ? "Tell Aurora what you want to create. A greeting is not a generation request." : prompt}</p><dl className="grid grid-cols-2 gap-2 text-sm"><dt>Type</dt><dd>{tool}</dd><dt>Model</dt><dd>{tool === "video" ? VIDEO_MODELS.find(m => m[0] === model)?.[1] : KIE_IMAGE_FAMILIES.find((f) => f.id === imageModel)?.name}</dd><dt>Aspect</dt><dd>{aspect}</dd>{tool === "video" && <><dt>Length</dt><dd>{duration}s</dd></>}<dt>Credit estimate</dt><dd>Not available — verify before purchase</dd></dl><div className="flex gap-3"><button className="rounded-xl border border-border px-4 py-2" onClick={() => setReview(false)}>Keep planning</button><button className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40" disabled={!canRun || isGreeting} onClick={() => void run()}>Confirm generation</button></div></div></div>}
     {open?.url && <div role="dialog" aria-label="Preview" className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur" onClick={() => setOpen(null)}>
       <div className="flex max-h-full max-w-4xl flex-col gap-3" onClick={(e) => e.stopPropagation()}>
         {open.tool === "image" ? <img src={open.url} alt={open.prompt} className="max-h-[75vh] rounded-2xl object-contain" /> : <video src={open.url} controls autoPlay playsInline className="max-h-[75vh] rounded-2xl" />}

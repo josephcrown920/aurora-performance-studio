@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
 import { VIDEO_AGENT_PRESETS } from "../lib/video-presets";
 
@@ -11,7 +12,8 @@ export function VideoPresetStrip({ activeId, onPick }: { activeId: string | null
       </div>
       <div className="aurora-presets-row">
         {VIDEO_AGENT_PRESETS.map((t) => (
-          <button
+          <Button
+            variant="ghost"
             key={t.id}
             type="button"
             className={`aurora-preset ${activeId === t.id ? "on" : ""}`}
@@ -24,7 +26,7 @@ export function VideoPresetStrip({ activeId, onPick }: { activeId: string | null
               <strong>{t.title}</strong>
               <small>{t.blurb}</small>
             </span>
-          </button>
+          </Button>
         ))}
       </div>
     </section>

@@ -51,3 +51,7 @@
 - Treat bare /studio and ?mode=edit as the same editor instance; a default cover screen must not hide native effects or reset the editing session.
 - Visual Studio owns an account-scoped browser draft and reference cache, and submits only through the existing quote/orchestrate credit-reserved API; this preserves billing, admin rules and preview approval without a competing editor or unbilled provider proxy.
 - Visual Studio canvas grouping and summaries live in a pure graph module using the existing document validators and pricing; this keeps additional editing surfaces aligned without changing the document schema.
+- Visual Studio's map and inspector edit the same owner-scoped document; map positions are saved per account and generation remains behind the existing quote/approval flow, avoiding a second workflow.
+- Auth bootstrap subscribes before its initial read and rejects stale reads after auth events or unmount; returning-session and fresh-session safety timers are separate so delayed reads cannot overwrite sign-in or sign-out.
+- /video-agent mounts Aurora Imagine, with the existing conversational director retained at /video-agent-classic; presets prepare video prompts without starting paid jobs.
+- Shared MCP navigation opens /connect, not the protocol-only /mcp endpoint, so creators reach the existing setup and key controls.
