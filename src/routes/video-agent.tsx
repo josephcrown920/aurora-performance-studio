@@ -50,7 +50,7 @@ export const Route = createFileRoute("/video-agent")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: KreaStudio,
+  component: KreaStudio
 });
 
 type CameraMove = "auto" | "static" | "push" | "orbit" | "track" | "crane" | "handheld";
