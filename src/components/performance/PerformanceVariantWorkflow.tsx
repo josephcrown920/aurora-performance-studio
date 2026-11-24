@@ -6,7 +6,7 @@ import { Check, Download, Layers3, Loader2, Plus, RefreshCw, Sparkles, Upload, V
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { motionRequestState, validateMediaFile, validateVisualMedia } from "@/lib/media-input";
+import { compressImageForUpload, motionRequestState, validateMediaFile, validateVisualMedia } from "@/lib/media-input";
 import { normalizeUprightVideo } from "@/lib/video-orientation";
 import { useAuth } from "@/hooks/use-auth";
 import { generateMimicMotion, listGenerations } from "@/lib/studio.functions";
@@ -28,6 +28,8 @@ import {
   type PerformanceVariantKind,
   type SwapMode,
 } from "@/lib/performance-variant-workflows";
+
+const PLATE_WAIT_MS = 4 * 60_000;
 import { GenjutsuSheet, GenjutsuStep } from "@/components/performance/GenjutsuSheet";
 import { WorkflowVisualGuide } from "@/components/performance/WorkflowVisualGuide";
 import { computeCost } from "@/lib/pricing";
@@ -179,7 +181,12 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
     try {
       if (media === "audio") validateMediaFile(original, media);
       else await validateVisualMedia(original, media);
-    const file = media === "video" ? await normalizeUprightVideo(original, (message) => setUploads((previous) => ({ ...previous, [slot]: message }))) : original;
+    let file: File = original;
+    if (media === "video") file = await normalizeUprightVideo(original, (message) => setUploads((previous) => ({ ...previous, [slot]: message })));
+    else if (media === "image") {
+      setUploads((previous) => ({ ...previous, [slot]: "Preparing photo…" }));
+      file = await compressImageForUpload(original);
+    }
     const extension = file.name.split(".").pop() || (media === "image" ? "jpg" : media === "audio" ? "mp3" : "mp4");
     const path = `${user.id}/performance-variants/${kind}/${slot}-${crypto.randomUUID()}.${extension}`;
     setUploads((previous) => ({ ...previous, [slot]: "Uploading file…" }));
@@ -288,8 +295,21 @@ export function PerformanceVariantWorkflow({ kind, mode, compact = false, studio
       plateStartRef.current = null;
       setDraft((value) => ({ ...value, base: { url: recoveredUrl, generationId: found.id, approved: false }, angles: [], motions: [] }));
       plateMutation.reset();
+      toast.success("Your scene finished rendering and is ready.");
     } else if (!plateMutation.isPending && Date.now() - started > 600_000) plateStartRef.current = null;
   }, [plateMutation, generations.data, draft.base, kind]);
+  const refetchGenerations = generations.refetch;
+  const resetPlate = plateMutation.reset;
+  const platePending = plateMutation.isPending;
+  useEffect(() => {
+    if (!platePending) return;
+    const poll = window.setInterval(() => { void refetchGenerations(); }, 3000);
+    const giveUp = window.setTimeout(() => {
+      resetPlate();
+      toast.message("Still rendering — Aurora will attach the scene here as soon as it finishes.");
+    }, PLATE_WAIT_MS);
+    return () => { window.clearInterval(poll); window.clearTimeout(giveUp); };
+  }, [platePending, refetchGenerations, resetPlate]);
   const swap: SwapMode = parseSwapMode(draft.settings.swap);
   const requiredIds = requiredReferenceIds(kind, kind === "build_scene" ? swap : undefined);
   const requiredReady = requiredIds.every((id) => draft.references[id]);

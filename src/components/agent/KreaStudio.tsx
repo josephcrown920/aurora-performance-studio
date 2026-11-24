@@ -8,19 +8,12 @@ import { KIE_IMAGE_FAMILIES } from "@/lib/kie-image";
 import { ModelChips } from "@/components/guy/ModelChips";
 import { putEditorHandoff } from "@/lib/genjutsu-handoff";
 import { STUDIO_TEMPLATES } from "@/lib/template-studio";
-import joshMic from "@/assets/josh-reference/josh-closeup.jpeg.asset.json";
-import joshNeon from "@/assets/onboarding/vibe-neon.png.asset.json";
-import joshSpot from "@/assets/studio-worlds/spotlight.jpg.asset.json";
-import joshYellow from "@/assets/environments/mic/mic-street.jpg.asset.json";
-import joshBlue from "@/assets/onboarding/vibe-editorial.png.asset.json";
-import joshMagenta from "@/assets/onboarding/vibe-cyclo.png.asset.json";
-
-import tcPerform from "@/assets/tool-cards/perform.jpg.asset.json";
-import tcLipsync from "@/assets/tool-cards/lipsync.jpg.asset.json";
-import tcMulti from "@/assets/tool-cards/multiangle.jpg.asset.json";
-import tcTiktok from "@/assets/tool-cards/tiktok.jpg.asset.json";
-import tcGrwm from "@/assets/tool-cards/grwm.jpg.asset.json";
-import tcLayers from "@/assets/tool-cards/layers.jpg.asset.json";
+import library from "@/features/visual-studio/assets/library.asset.json";
+import garden from "@/features/visual-studio/assets/garden.asset.json";
+import pool from "@/features/visual-studio/assets/pool.asset.json";
+import field from "@/features/visual-studio/assets/field.asset.json";
+import atrium from "@/features/visual-studio/assets/atrium.asset.json";
+import courtyard from "@/features/visual-studio/assets/courtyard.asset.json";
 
 type Tool = "image" | "video";
 type Item = { id: string; tool: Tool; prompt: string; url?: string; status: "running" | "done" | "failed"; error?: string; at: number; aspect: string };
@@ -45,20 +38,20 @@ const IDEAS: Record<Tool, string[]> = {
 };
 // Aurora tools shown as visual entry points, each with real Aurora media.
 const TOOL_CARDS = [
-  { to: "/perform-anywhere", title: "Perform Anywhere", note: "Your moves, any world", image: tcPerform.url },
-  { to: "/lipsync", title: "Lip Sync", note: "Make any face sing", image: tcLipsync.url },
-  { to: "/multiangle", title: "Multi-Angle Camera", note: "Every angle from one photo", image: tcMulti.url },
-  { to: "/spin", title: "TikTok30", note: "30 posts from one idea", image: tcTiktok.url },
-  { to: "/grwm", title: "Get Ready With Me", note: "Mirror clip to styled scene", image: tcGrwm.url },
-  { to: "/layers", title: "Layers", note: "Compose & edit images", image: tcLayers.url },
+  { to: "/perform-anywhere", title: "Perform Anywhere", note: "Your moves, any world", image: courtyard.url },
+  { to: "/lipsync", title: "Lip Sync", note: "Make any face sing", image: library.url },
+  { to: "/multiangle", title: "Multi-Angle Camera", note: "Every angle from one photo", image: atrium.url },
+  { to: "/spin", title: "TikTok30", note: "30 posts from one idea", image: pool.url },
+  { to: "/grwm", title: "Get Ready With Me", note: "Mirror clip to styled scene", image: garden.url },
+  { to: "/layers", title: "Layers", note: "Compose & edit images", image: field.url },
 ] as const;
 const INSPIRATION: { image: string; tool: Tool; prompt: string }[] = [
-  { image: joshNeon.url, tool: "image", prompt: "Artist seated under neon tubes, chrome chain, cinematic magenta and cyan light, 35mm" },
-  { image: joshSpot.url, tool: "video", prompt: "Slow push-in on an artist under red stage spotlights, haze, shallow depth of field" },
-  { image: joshYellow.url, tool: "image", prompt: "Studio portrait at a vintage mic on a seamless yellow cyclorama, soft rim light" },
-  { image: joshBlue.url, tool: "image", prompt: "Bold blue and orange colour-block portrait, editorial fashion lighting" },
-  { image: joshMagenta.url, tool: "video", prompt: "Handheld orbit around a performer on a magenta cyclorama, music video energy" },
-  { image: joshMic.url, tool: "image", prompt: "Moody low-key portrait at a hanging studio microphone, single hard key light" },
+  { image: library.url, tool: "image", prompt: "Wood-paneled classic library, warm lamplight, leather chairs, 35mm film" },
+  { image: garden.url, tool: "video", prompt: "Slow push-in through a sculptural garden at golden hour, soft haze" },
+  { image: pool.url, tool: "image", prompt: "Steaming geothermal pool among dark rocks, moody overcast light" },
+  { image: field.url, tool: "image", prompt: "Grassy field with a vintage couch at sunset, editorial wide shot" },
+  { image: atrium.url, tool: "video", prompt: "Drone glide through a golden glass atrium, reflections and warm light" },
+  { image: courtyard.url, tool: "image", prompt: "Old European courtyard, cobblestones, soft morning light" },
 ];
 
 const aspectClass = (a: string) => (a === "16:9" ? "aspect-video" : a === "1:1" ? "aspect-square" : "aspect-[9/16]");

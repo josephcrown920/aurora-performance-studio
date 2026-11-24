@@ -4,7 +4,7 @@ import { Plus, Play, Pause, SkipForward, SkipBack, ArrowUpRight, ChevronDown, Sp
 import { useAuth } from "@/hooks/use-auth";
 import { HiddenBadge, useFeatureVisibility } from "@/components/FeatureVisibilityProvider";
 import { featureKeyForRoute, type FeatureKey } from "@/lib/feature-visibility";
-import { lazy, Suspense, useCallback, useState, useEffect, useRef, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useCallback, useState, useEffect, useRef, type ReactNode } from "react";
 import { track } from "@/lib/tracking";
 import { EditableCopy } from "@/components/EditableCopy";
 import { ResponsiveImage } from "@/components/ui/responsive-image";
@@ -74,7 +74,7 @@ function ProofReelPlayer() {
   return <div ref={containerRef} className="mx-auto w-full">
     <div className="relative mx-auto overflow-hidden rounded-3xl border border-white/10 bg-black shadow-[0_24px_80px_-30px_rgba(139,92,246,0.55)]" style={{ aspectRatio: String(shape), width: `min(100%, calc(75vh * ${shape}))` }}>
       <video key={PROOF_REELS[index].src} ref={videoRef} src={PROOF_REELS[index].src}
-        autoPlay muted playsInline preload="auto" disablePictureInPicture
+        muted playsInline preload={visible ? "metadata" : "none"} disablePictureInPicture
         onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setClipRatio(v.videoWidth / v.videoHeight); }}
         onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         className="absolute inset-0 h-full w-full object-cover" aria-label={PROOF_REELS[index].label} />
@@ -606,35 +606,24 @@ function LandingPage() {
             under these at 75% with the stills at 25%; the two bled into each
             other and read as a half-transparent "stuck" clip.) */}
         <div className="absolute inset-0 z-0">
-          {heroSlides.map((slide, i) => slide.video ? (
-            <video
-              key={slide.src}
-              src={slide.video}
-              poster={slide.src}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload={i === 0 ? "auto" : "metadata"}
-              aria-hidden="true"
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
-                i === slideIdx ? "opacity-100" : "opacity-0"
-              }`}
-            />
-          ) : (
-            <ResponsiveImage
-              key={slide.src}
-              src={slide.src}
-              sizes="100vw"
-              alt=""
-              aria-hidden="true"
-              width={1200}
-              height={1600}
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
-                slide.focus ?? "object-center"
-              } ${i === slideIdx ? "opacity-100" : "opacity-0"}`}
-              fetchPriority={i === 0 ? "high" : "low"}
-            />
+          {heroSlides.map((slide, i) => (
+            <Fragment key={slide.src}>
+              <ResponsiveImage
+                src={slide.src}
+                sizes="100vw"
+                alt=""
+                aria-hidden="true"
+                width={1200}
+                height={1600}
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
+                  slide.focus ?? "object-center"
+                } ${i === slideIdx ? "opacity-100" : "opacity-0"}`}
+                fetchPriority={i === 0 ? "high" : "low"}
+              />
+              {slide.video && i === slideIdx && (
+                <video src={slide.video} poster={slide.src} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+              )}
+            </Fragment>
           ))}
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/25" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/25 to-transparent" />

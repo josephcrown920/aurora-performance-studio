@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { motionRequestState, validateMediaFile } from "./media-input";
+import { motionRequestState, uploadScale, validateMediaFile } from "./media-input";
 
 describe("media input before upload", () => {
   test("rejects empty files before storage", () => {
@@ -30,4 +30,9 @@ describe("motion result recovery", () => {
     expect(motionRequestState({ generationId: "job" }, [{ id: "job", status: "succeeded" }])).toBe("processing");
     expect(motionRequestState({ generationId: "job" }, [{ id: "job", status: "succeeded", result_video_url: "https://example.com/output.mp4" }])).toBe("complete");
   });
+});
+describe("uploadScale", () => {
+  test("4032x3024 downsizes to a 2048 longest edge", () => expect(Math.round(4032 * uploadScale(4032, 3024))).toBe(2048));
+  test("never upscales small photos", () => expect(uploadScale(800, 600)).toBe(1));
+  test("0x0 returns 1", () => expect(uploadScale(0, 0)).toBe(1));
 });

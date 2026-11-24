@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "bun:test";
 import { isChatOnly } from "./chat-only";
 describe("isChatOnly", () => {
-  it("treats hi as chat", () => expect(isChatOnly("Hi")).toBe(true));
-  it("treats hello aurora! as chat", () => expect(isChatOnly("hello aurora!")).toBe(true));
-  it("lets a real prompt generate", () => expect(isChatOnly("Rooftop drill visual at golden hour")).toBe(false));
+  for (const [input, want] of [
+    ["Hi", true], ["yo", true], ["what can you do?", true], ["any ideas for a rooftop scene", true],
+    ["what would a neon rooftop look like?", true], ["Rooftop drill visual at golden hour", false],
+    ["make a slow dolly-in on an artist in the rain", false],
+  ] as const) test(`${input} -> ${want}`, () => expect(isChatOnly(input)).toBe(want));
 });

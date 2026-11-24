@@ -46,3 +46,47 @@ export function motionRequestState(motion: { generationId: string } | undefined,
   if (current.result_video_url && ["succeeded", "complete", "completed"].includes(current.status ?? "")) return "complete";
   return "processing";
 }
+export const UPLOAD_IMAGE_MAX_EDGE = 2048;
+export const UPLOAD_IMAGE_QUALITY = 0.88;
+
+export function uploadScale(width: number, height: number, maxEdge = UPLOAD_IMAGE_MAX_EDGE) {
+  if (!width || !height) return 1;
+  return Math.min(1, maxEdge / Math.max(width, height));
+}
+
+/** Browser-only: downscale camera photos so uploads stay small and fast. */
+export async function compressImageForUpload(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/svg+xml" || file.type === "image/gif") return file;
+  const url = URL.createObjectURL(file);
+  const canvas = document.createElement("canvas");
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = uploadScale(img.naturalWidth, img.naturalHeight);
+    if (scale === 1 && file.size <= 400 * 1024 && ["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const encode = (type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, UPLOAD_IMAGE_QUALITY));
+    let blob = await encode("image/webp");
+    let ext = "webp";
+    if (!blob || blob.type !== "image/webp") {
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      blob = await encode("image/jpeg");
+      ext = "jpg";
+    }
+    if (!blob) return file;
+    const base = file.name.replace(/\.[^.]+$/, "") || "photo";
+    return new File([blob], `${base}.${ext}`, { type: blob.type, lastModified: Date.now() });
+  } finally {
+    URL.revokeObjectURL(url);
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
