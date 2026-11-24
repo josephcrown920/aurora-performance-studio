@@ -45,9 +45,11 @@ export function useAuth() {
     // 1. Authoritative initial load: read the persisted session from localStorage.
     //    We only set loading=false once this resolves so we never flash a redirect
     //    to /auth while a valid stored session is still being retrieved.
+    let active = true;
+let authEventSeen = false;
     const sessionPromise = supabase.auth
       .getSession()
-      .then(({ data }) => {
+      .then(({ data }) => {if (!active || authEventSeen) return;
         setSession(data.session);
         setUser(data.session?.user ?? null);
         // Associate this session's future analytics events with the user id.
@@ -62,7 +64,7 @@ export function useAuth() {
           resetPosthogUser();
         }
       })
-      .finally(() => {
+      .finally(() => {if (!active) return;
         // getSession settled (session or not) — the UI can stop waiting.
         // Without this, only the safety-net timeout below ever cleared
         // `loading`, which left every loading-gated page (admin, kids,
@@ -74,7 +76,9 @@ export function useAuth() {
     //    onAuthStateChange can fire SIGNED_OUT before getSession resolves on
     //    some Supabase versions, so we intentionally do NOT use it to set loading.
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      setSession(s);
+     if (!active) return;
+authEventSeen = true;
+setLoading(false); setSession(s);
       setUser(s?.user ?? null);
       if (event === "SIGNED_IN" && s?.user && hasAnalyticsConsent()) {
         identifyPosthogUser(s.user.id);
@@ -89,10 +93,12 @@ export function useAuth() {
     // • Stored session found → getSession is doing a background token-refresh
     //   network call.  Give it 30 s before giving up so a slow connection never
     //   incorrectly evicts a perfectly valid signed-in user.
-    const safetyMs = 30_000;
-    const timeout = setTimeout(() => setLoading(false), safetyMs);
+    const safetyMs = hasStoredSession() ? 15_000 : 8_000;
+const timeout = setTimeout(() => {
+  if (active) setLoading(false);
+}, safetyMs);
 
-    return () => {
+    return () => {active = false;
       void sessionPromise;
       sub.subscription.unsubscribe();
       clearTimeout(timeout);
