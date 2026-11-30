@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ClientOnly, Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowDown, ArrowUp, Copy, Download, Eye, ImagePlus, Layers3, Loader2, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowRight, Copy, Download, Eye, ImagePlus, Layers3, Loader2, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MultiTrackTimeline } from '@/features/creative-studio/components/video/MultiTrackTimeline';
 import { LayersEditor } from '@/features/creative-studio/components/video/LayersEditor';
@@ -37,6 +37,7 @@ export function AuroraLayersStudio() {
   return <ClientOnly fallback={<div className="p-12 text-center text-muted-foreground">Loading Layers…</div>}><Studio /></ClientOnly>;
 }
 function Studio() {
+  const [studioOpen, setStudioOpen] = useState(false);
   const [name, setName] = useState('Untitled shoot');
   const [id, setId] = useState<string>(() => crypto.randomUUID());
   const [source, setSource] = useState<ImageState>();
@@ -167,6 +168,24 @@ function Studio() {
   const IconAction = ({ title, children, onClick, disabled = false }: { title: string; children: React.ReactNode; onClick: () => void; disabled?: boolean }) => <Button size="icon" variant="ghost" title={title} aria-label={title} onClick={onClick} disabled={disabled || !!busy}>{children}</Button>;
 
   return <main className="layers-studio min-h-[100dvh] bg-background text-foreground">
+    {!studioOpen && <section className="layers-landing mx-auto w-full max-w-[1680px] px-4 pt-5 sm:px-6 lg:px-8">
+      <div className="layers-landing-hero relative flex min-h-[min(78vh,760px)] items-end overflow-hidden rounded-2xl border border-white/10 bg-zinc-950">
+        <img src="/director-room/streets-performance-hero.jpeg" alt="Cinematic performance frame" className="absolute inset-0 size-full object-cover object-center opacity-70" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/35 to-transparent" />
+        <div className="relative z-10 max-w-3xl p-7 sm:p-12 lg:p-16">
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.24em] text-violet-300">Aurora Layers · Image Studio</p>
+          <h1 className="text-5xl font-black leading-[0.98] tracking-tight sm:text-7xl">One frame.<br /><span className="layers-title-gradient">Infinite layers.</span></h1>
+          <p className="mt-6 max-w-xl text-base text-white/75 sm:text-lg">Shape the details of a still, keep the subject consistent, then carry every frame into your shared timeline.</p>
+          <Button className="layers-gradient mt-8 h-12 px-6 text-base font-bold" onClick={() => setStudioOpen(true)}>Open Studio <ArrowRight className="ml-2 size-4" /></Button>
+        </div>
+      </div>
+      <div className="layers-landing-grid mt-4 grid gap-4 md:grid-cols-2">
+        <figure className="relative overflow-hidden rounded-xl border border-white/10 bg-zinc-950"><img src="/director-room/streets-performance-wide.png" alt="Before edit: original cinematic performance frame" className="aspect-[16/8] w-full object-cover" /><figcaption className="absolute bottom-3 left-3 rounded-full bg-black/70 px-3 py-1 text-xs font-semibold uppercase tracking-wider">Before · Original frame</figcaption></figure>
+        <figure className="relative overflow-hidden rounded-xl border border-white/10 bg-zinc-950"><img src="/director-room/streets-performance-close.png" alt="After edit: cinematic performance detail" className="aspect-[16/8] w-full object-cover" /><figcaption className="absolute bottom-3 left-3 rounded-full bg-violet-950/80 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-violet-100">After · Reworked detail</figcaption></figure>
+      </div>
+      <div className="layers-example-strip mt-4 grid grid-cols-2 gap-2 pb-8 sm:grid-cols-4">{TARGETS.map((item) => <div key={item.id} className="rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3"><span className="text-xl text-violet-300">{item.icon}</span><p className="mt-1 text-sm font-semibold">{item.name}</p><p className="mt-1 text-xs text-white/55">Target one detail at a time</p></div>)}</div>
+    </section>}
+    {studioOpen && <>
     <div className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-6 lg:pl-32 lg:pr-8">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
         <div className="flex items-center gap-3"><Layers3 className="size-8 text-primary" /><h1 className="text-2xl font-bold sm:text-3xl">Aurora Layers</h1></div>
@@ -211,5 +230,6 @@ function Studio() {
       </div>
       <section className="aurora-editor-workstation mt-8 min-w-0 border-t border-border pt-6"><h2 className="mb-4 text-lg font-bold">Shared timeline</h2><div className="min-w-0 overflow-x-auto"><MultiTrackTimeline /></div><details className="mt-4"><summary className="cursor-pointer py-2 text-sm font-semibold">Timeline layers</summary><LayersEditor /></details></section>
     </div>
+    </>}
   </main>;
 }
