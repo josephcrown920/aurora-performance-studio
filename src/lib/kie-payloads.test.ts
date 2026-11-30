@@ -11,15 +11,18 @@ describe("authorized Kie alternatives (local contracts, not provider proof)", ()
     expect(isAllowedKieModel("wan/2-2-animate-move")).toBe(true);
     expect(buildKiePerformanceInput("wan/2-2-animate-move", photo, drive)).toEqual({ image_url: photo, video_url: drive, resolution: "720p", nsfw_checker: true });
   });
-  it("only Seedance 2.0 Mini is authorized, not other Seedance or Seedream tiers", () => {
+  it("Seedance 2.0 Mini gets only the image and prompt, never the driving video", () => {
     expect(isAllowedKieModel("bytedance/seedance-2-mini")).toBe(true);
     for (const model of ["seedance/2.0", "seedance-2.0-fast", "bytedance/seedance-2", "seedream/4.5"]) {
       expect(isAllowedKieModel(model)).toBe(false);
       expect(kiePerformanceModelSchema.safeParse(model).success).toBe(false);
     }
-    const input = buildKiePerformanceInput("bytedance/seedance-2-mini", photo, drive, "Preserve my performance", 5);
-    expect(input.reference_image_urls).toEqual([photo]);
-    expect(input.reference_video_urls).toEqual([drive]);
+    const input = buildKiePerformanceInput("bytedance/seedance-2-mini", photo, drive, "Animate this portrait", 5);
+    expect(input.image_url).toBe(photo);
+    expect(input.prompt).toBe("Animate this portrait");
+    expect(input).not.toHaveProperty("video_url");
+    expect(input).not.toHaveProperty("video_urls");
+    expect(input).not.toHaveProperty("reference_video_urls");
     expect(input.duration).toBe(5);
     expect(input.nsfw_checker).toBe(true);
   });
@@ -45,9 +48,11 @@ describe("authorized Kie alternatives (local contracts, not provider proof)", ()
 });
 
 describe("motion model choices", () => {
-  it("offers Kling, Seedance 2.0 Mini, Seedance 2.5, Wan and MiniMax", async () => {
+  it("marks only Kling and Wan as motion-copy models", async () => {
     const { MOTION_MODEL_OPTIONS, motionModelSchema } = await import("./kie-payloads");
-    expect(MOTION_MODEL_OPTIONS.map((m) => m.id)).toEqual(["kling-2.6/motion-control", "bytedance/seedance-2-mini", "byteplus/seedance-2.5", "wan/2-2-animate-move", "hailuo/2-3-image-to-video-pro"]);
+    expect(MOTION_MODEL_OPTIONS.filter((m) => m.usesVideo).map((m) => m.id)).toEqual(["kling-2.6/motion-control", "wan/2-2-animate-move"]);
+    expect(MOTION_MODEL_OPTIONS.find((m) => m.id === "bytedance/seedance-2-mini")?.note).toContain("does not copy your video");
+    expect(MOTION_MODEL_OPTIONS.find((m) => m.id === "hailuo/2-3-image-to-video-pro")?.usesVideo).toBe(false);
     expect(motionModelSchema.safeParse("omnihuman-2-0").success).toBe(false);
   });
   it("marks MiniMax as not copying the performance video and never sends it one", async () => {
