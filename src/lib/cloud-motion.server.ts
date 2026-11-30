@@ -3,8 +3,8 @@ import { buildKiePerformanceInput, buildKieHailuoInput, kiePerformanceModelSchem
 
 /**
  * Cloud motion fallback: when no self-hosted motion worker is online, render the
- * already-reserved motion job on any configured cloud motion provider instead of
- * leaving it queued. Providers are tried in order until one succeeds.
+ * already-reserved motion job on its explicitly selected cloud provider instead
+ * of leaving it queued. The selected provider is pinned; no silent fallback.
  */
 export type CloudMotionInput = {
   imageUrl: string;
@@ -33,24 +33,30 @@ export async function renderMotionOnCloud(
     try {
       let remote: string;
       if (model === "byteplus/seedance-2.5") {
-        // Seedance 2.5 is offered here as image/prompt generation, not motion transfer.
+        // Native Seedance 2.5: the plate is the identity reference, the recording the movement reference.
         const { bytePlusVideo } = await import("./byteplus.server");
         remote = await bytePlusVideo({
           model: "seedance-2.5",
-          prompt: input.prompt?.trim() || "Animate the supplied image from this prompt. Preserve the same person and outfit.",
+          prompt: input.prompt?.trim() || "Use image 1 as the character identity and video 1 as the performance movement reference. Keep the same person and outfit.",
+          imageUrls: [input.imageUrl], videoUrl: input.drivingVideoUrl,
+          duration: Math.max(4, Math.min(30, Math.round(input.duration ?? 5))), resolution: "720p", aspectRatio: "adaptive",
+        });
+      } else if (model === "byteplus/dreamina-seedance-2-5-flash") {
+        // Seedance 2.5 Flash is offered here as fast image-to-video, not as a
+        // driving-video transfer model. Never forward the performance clip.
+        const { bytePlusVideo } = await import("./byteplus.server");
+        remote = await bytePlusVideo({
+          model: "seedance-2.5-flash",
+          prompt: input.prompt?.trim() || "Animate the supplied image with natural, cinematic movement. Preserve the same person and outfit.",
           imageUrls: [input.imageUrl],
           duration: Math.max(4, Math.min(15, Math.round(input.duration ?? 5))), resolution: "720p", aspectRatio: "adaptive",
         });
-      } else if (model === "bytedance/seedance-2-mini") {
-        // Seedance Mini is prompt/image-to-video only; never send the uploaded driver clip.
-        const { runKieTask } = await import("./kie.server");
-        remote = await runKieTask(model, buildKiePerformanceInput(model, input.imageUrl, undefined, input.prompt, input.duration, input.resolution), 10 * 60_000);
       } else if (model === "hailuo/2-3-image-to-video-pro") {
         // Prompt-only animation of the approved scene; the driving video is deliberately not sent.
         const { runKieTask } = await import("./kie.server");
         remote = await runKieTask(model, buildKieHailuoInput(input.imageUrl, input.prompt, input.duration), 10 * 60_000);
       } else {
-        const kieModel = kiePerformanceModelSchema.parse(model);
+        const kieModel = model === "bytedance/seedance-2-mini" ? model : kiePerformanceModelSchema.parse(model);
         const { runKieTask } = await import("./kie.server");
         remote = await runKieTask(kieModel, buildKiePerformanceInput(kieModel, input.imageUrl, input.drivingVideoUrl, input.prompt, input.duration, input.resolution), 10 * 60_000);
       }
