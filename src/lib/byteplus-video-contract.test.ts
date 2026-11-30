@@ -5,6 +5,7 @@ import { computeCost } from "./pricing";
 describe("Seedance 2.x native multimodal contract", () => {
   it("normalizes every Aurora Seedance alias to a provider model ID", () => {
     expect(normalizeSeedanceModel("seedance-2.5")).toBe(SEEDANCE_25_MODEL_ID);
+    expect(normalizeSeedanceModel("seedance-2.5-flash")).toBe("dreamina-seedance-2-5-flash");
     expect(normalizeSeedanceModel("byteplus/seedance-2.5")).toBe(SEEDANCE_25_MODEL_ID);
     expect(normalizeSeedanceModel("seedance-2.0")).toBe("dreamina-seedance-2-0-260128");
     expect(normalizeSeedanceModel("seedance-2.0-fast")).toBe("dreamina-seedance-2-0-fast-260128");
@@ -63,6 +64,18 @@ describe("Seedance 2.x native multimodal contract", () => {
     });
     expect(body.model).toBe("dreamina-seedance-2-0-260128");
     expect((body.content as Array<Record<string, unknown>>).some((part) => part.type === "video_url")).toBe(true);
+  });
+
+  it("routes Seedance 2.5 Flash as fast image-to-video without forwarding a driving clip", () => {
+    const body = buildBytePlusVideoBody({
+      model: "seedance-2.5-flash", prompt: "Animate the portrait", imageUrls: ["https://example.com/subject.jpg"],
+    });
+    expect(body.model).toBe("dreamina-seedance-2-5-flash");
+    expect(body.content).toEqual([
+      { type: "text", text: "Animate the portrait" },
+      { type: "image_url", image_url: { url: "https://example.com/subject.jpg" } },
+    ]);
+    expect(JSON.stringify(body)).not.toContain("video_url");
   });
 
   it("keeps single-image start-frame behavior unless multimodal reference controls are used", () => {
