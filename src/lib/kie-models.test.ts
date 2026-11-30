@@ -11,7 +11,11 @@ test("lip sync uses OmniHuman 2.0 rather than an expensive alternative", () => {
   assert.equal(KIE_LIPSYNC_MODEL, "omnihuman-2-0");
   assert.equal(isAllowedKieModel(KIE_LIPSYNC_MODEL), true);
 });
-test("Seedance and Seedream cannot pass the Kie allowlist", () => {
+test("only explicitly routed Seedance, Kling and MAGI Kie endpoints pass the allowlist", () => {
+  assert.equal(isAllowedKieModel("bytedance/seedance-2-mini"), true);
+  assert.equal(isAllowedKieModel("bytedance/seedance-2-5"), true);
+  assert.equal(isAllowedKieModel("kling-4.0/reference-to-video"), true);
+  assert.equal(isAllowedKieModel("magi-2/reference-to-video"), true);
   assert.equal(isAllowedKieModel("seedance/2.0"), false);
   assert.equal(isAllowedKieModel("seedream/4.5"), false);
 });
