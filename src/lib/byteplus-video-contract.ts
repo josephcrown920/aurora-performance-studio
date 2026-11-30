@@ -9,6 +9,7 @@ export const SEEDANCE_25_MODEL_ID = "dreamina-seedance-2-5-260628";
  */
 export const SEEDANCE_MODEL_ALIASES: Readonly<Record<string, string>> = {
   "seedance-2.5": SEEDANCE_25_MODEL_ID,
+  "seedance-2.5-flash": "dreamina-seedance-2-5-flash",
   "byteplus/seedance-2.5": SEEDANCE_25_MODEL_ID,
   "dreamina-seedance-2-5-260628": SEEDANCE_25_MODEL_ID,
   "seedance-2.0": "dreamina-seedance-2-0-260128",

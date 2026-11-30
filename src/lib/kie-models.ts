@@ -20,6 +20,9 @@ export const KIE_VIDEO_MODELS: KieModel[] = [
   { id: "grok-imagine/text-to-video", label: "Grok Imagine", kind: "video", note: "Kie · cheapest drafts" },
   { id: "grok-imagine/image-to-video", label: "Grok Imagine Image", kind: "video", note: "Kie · cheap photo animation" },
   { id: "bytedance/seedance-2-mini", label: "Seedance 2.0 Mini", kind: "video", note: "Kie · 5-second text or first-frame video" },
+  { id: "bytedance/seedance-2-5", label: "Seedance 2.5", kind: "video", note: "Kie · reference-guided video" },
+  { id: "kling-4.0/reference-to-video", label: "Kling 4 Reference", kind: "video", note: "Kie · image and video references" },
+  { id: "magi-2/reference-to-video", label: "MAGI 2 Reference", kind: "video", note: "Kie · image and video references" },
   { id: "hailuo/02-image-to-video-standard", label: "MiniMax Hailuo 02", kind: "video", note: "Kie · photo animation, not driving-video transfer" },
   { id: "hailuo/2-3-image-to-video-pro", label: "MiniMax Hailuo 2.3 Pro", kind: "video", note: "Kie · latest MiniMax, photo to video" },
   { id: "hailuo/2-3-image-to-video-standard", label: "MiniMax Hailuo 2.3", kind: "video", note: "Kie · latest MiniMax, cheaper tier" },
@@ -30,7 +33,7 @@ export const KIE_VIDEO_MODELS: KieModel[] = [
 export const KIE_MOTION_MODEL = "kling-2.6/motion-control";
 export const KIE_LIPSYNC_MODEL = "omnihuman-2-0";
 
-const ALLOWED = new Set([...KIE_IMAGE_MODELS, ...KIE_VIDEO_MODELS].map((m) => m.id).concat(KIE_IMAGE_MODEL_IDS, KIE_MOTION_MODEL, KIE_LIPSYNC_MODEL, "wan/2-2-animate-move", "bytedance/seedance-2-mini", "omnihuman-1-5"));
+const ALLOWED = new Set([...KIE_IMAGE_MODELS, ...KIE_VIDEO_MODELS].map((m) => m.id).concat(KIE_IMAGE_MODEL_IDS, KIE_MOTION_MODEL, KIE_LIPSYNC_MODEL, "wan/2-2-animate-move", "bytedance/seedance-2-mini", "bytedance/seedance-2-5", "kling-4.0/reference-to-video", "magi-2/reference-to-video", "omnihuman-1-5"));
 
 export function isAllowedKieModel(id: string) {
   return ALLOWED.has(id);

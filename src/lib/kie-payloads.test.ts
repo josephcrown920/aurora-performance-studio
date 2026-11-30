@@ -26,6 +26,18 @@ describe("authorized Kie alternatives (local contracts, not provider proof)", ()
     expect(input.duration).toBe(5);
     expect(input.nsfw_checker).toBe(true);
   });
+  it("Kling 4 sends image and video references using its reference endpoint payload", () => {
+    expect(isAllowedKieModel("kling-4.0/reference-to-video")).toBe(true);
+    expect(buildKiePerformanceInput("kling-4.0/reference-to-video", photo, drive)).toMatchObject({
+      image_urls: [photo], video_urls: [drive], resolution: "1080p", dynamic_range: "sdr", keep_original_sound: false,
+    });
+  });
+  it("MAGI 2 sends image and video references using its reference endpoint payload", () => {
+    expect(isAllowedKieModel("magi-2/reference-to-video")).toBe(true);
+    expect(buildKiePerformanceInput("magi-2/reference-to-video", photo, drive)).toMatchObject({
+      reference_image_urls: [photo], reference_video_urls: [drive], resolution: "1080p", generate_audio: false,
+    });
+  });
   it("MiniMax photo animation cannot masquerade as driving-video transfer", () => {
     expect(isAllowedKieModel("hailuo/02-image-to-video-standard")).toBe(true);
     expect(kiePerformanceModelSchema.safeParse("hailuo/02-image-to-video-standard").success).toBe(false);
@@ -48,9 +60,17 @@ describe("authorized Kie alternatives (local contracts, not provider proof)", ()
 });
 
 describe("motion model choices", () => {
-  it("marks only Kling and Wan as motion-copy models", async () => {
+  it("offers Seedance tiers and reference-video models with honest capability labels", async () => {
     const { MOTION_MODEL_OPTIONS, motionModelSchema } = await import("./kie-payloads");
-    expect(MOTION_MODEL_OPTIONS.filter((m) => m.usesVideo).map((m) => m.id)).toEqual(["kling-2.6/motion-control", "wan/2-2-animate-move"]);
+    expect(MOTION_MODEL_OPTIONS.filter((m) => m.usesVideo).map((m) => m.id)).toEqual([
+      "kling-2.6/motion-control", "wan/2-2-animate-move", "kling-4.0/reference-to-video", "magi-2/reference-to-video", "byteplus/seedance-2.5",
+    ]);
+    expect(MOTION_MODEL_OPTIONS.map((m) => m.id)).toEqual([
+      "kling-2.6/motion-control", "wan/2-2-animate-move", "kling-4.0/reference-to-video", "magi-2/reference-to-video",
+      "byteplus/seedance-2.5", "byteplus/dreamina-seedance-2-5-flash", "bytedance/seedance-2-mini", "hailuo/2-3-image-to-video-pro",
+    ]);
+    expect(MOTION_MODEL_OPTIONS.find((m) => m.id === "byteplus/seedance-2.5")?.usesVideo).toBe(true);
+    expect(MOTION_MODEL_OPTIONS.find((m) => m.id === "byteplus/dreamina-seedance-2-5-flash")?.usesVideo).toBe(false);
     expect(MOTION_MODEL_OPTIONS.find((m) => m.id === "bytedance/seedance-2-mini")?.note).toContain("does not copy your video");
     expect(MOTION_MODEL_OPTIONS.find((m) => m.id === "hailuo/2-3-image-to-video-pro")?.usesVideo).toBe(false);
     expect(motionModelSchema.safeParse("omnihuman-2-0").success).toBe(false);
