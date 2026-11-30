@@ -222,8 +222,18 @@ export const savePerformanceVariant = createServerFn({ method: "POST" })
       ? supabaseAdmin.from("performance_variant_drafts").update({ payload: stored as unknown as Json, revision: next, updated_at: new Date().toISOString() })
         .eq("user_id", context.userId).eq("mode", canonical.mode).eq("workflow_kind", canonical.kind).eq("revision", data.expectedRevision)
       : supabaseAdmin.from("performance_variant_drafts").insert({ user_id: context.userId, mode: canonical.mode, workflow_kind: canonical.kind, payload: stored as unknown as Json, revision: 1 });
-    const { error } = await query;
+    const { data: saved, error } = await query.select("revision").maybeSingle();
     if (error) throw new Error(error.message);
+    // A competing autosave can advance the revision after the initial read.
+    // Postgres then updates zero rows; treat that as a conflict instead of
+    // claiming the approval was saved and allowing the UI to start motion.
+    if (!saved) {
+      const { data: latest, error: latestError } = await supabaseAdmin.from("performance_variant_drafts")
+        .select("payload, revision").eq("user_id", context.userId).eq("mode", canonical.mode).eq("workflow_kind", canonical.kind).maybeSingle();
+      if (latestError) throw new Error(latestError.message);
+      if (latest) return { ok: false as const, revision: latest.revision as number, payload: await clientPayload(latest.payload as unknown as Record<string, unknown>, context.userId) };
+      throw new Error("Workflow save conflicted. Reload the saved workflow and try again.");
+    }
     return { ok: true as const, revision: next, payload: canonical };
   });
 
