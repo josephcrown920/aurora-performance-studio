@@ -3,23 +3,27 @@ import { z } from "zod";
 export const KIE_PERFORMANCE_MODELS = [
   { id: "kling-2.6/motion-control", label: "Kling 2.6 · Motion Control" },
   { id: "wan/2-2-animate-move", label: "Wan 2.2 · Animate Move" },
+  { id: "kling-4.0/reference-to-video", label: "Kling 4 · Reference Video" },
+  { id: "magi-2/reference-to-video", label: "MAGI 2 · Reference Video" },
 ] as const;
-export const kiePerformanceModelSchema = z.enum(["kling-2.6/motion-control", "wan/2-2-animate-move"]);
+export const kiePerformanceModelSchema = z.enum(["kling-2.6/motion-control", "wan/2-2-animate-move", "kling-4.0/reference-to-video", "magi-2/reference-to-video"]);
 export type KiePerformanceModel = z.infer<typeof kiePerformanceModelSchema>;
 
 /**
- * Every model offered for the Perform Anywhere motion step. `usesVideo: false`
- * models animate the approved scene from the prompt only; the UI says so
- * explicitly and the driving video is never sent to them.
+ * `usesVideo` indicates that the provider receives the driving video. Some
+ * providers use it as a reference and do not guarantee exact motion transfer.
  */
 export const MOTION_MODEL_OPTIONS = [
   { id: "kling-2.6/motion-control", label: "Kling 2.6 Motion Control", note: "Copies your exact movement", usesVideo: true },
   { id: "wan/2-2-animate-move", label: "Wan 2.2 Animate", note: "Copies your movement · budget", usesVideo: true },
-  { id: "byteplus/seedance-2.5", label: "Seedance 2.5", note: "Reference-guided generation — motion transfer is not supported", usesVideo: false },
+  { id: "kling-4.0/reference-to-video", label: "Kling 4", note: "Uses your performance as a video reference", usesVideo: true },
+  { id: "magi-2/reference-to-video", label: "MAGI 2", note: "Uses your performance as a video reference", usesVideo: true },
+  { id: "byteplus/seedance-2.5", label: "Seedance 2.5", note: "Uses your performance as a video reference", usesVideo: true },
+  { id: "byteplus/dreamina-seedance-2-5-flash", label: "Seedance 2.5 Fast", note: "Fast image-to-video · does not copy your performance", usesVideo: false },
   { id: "bytedance/seedance-2-mini", label: "Seedance 2.0 Mini", note: "Prompt and image only — does not copy your video", usesVideo: false },
   { id: "hailuo/2-3-image-to-video-pro", label: "MiniMax Hailuo 2.3 Pro", note: "Animates the scene from your prompt — does not copy your video", usesVideo: false },
 ] as const;
-export const motionModelSchema = z.enum(["kling-2.6/motion-control", "bytedance/seedance-2-mini", "byteplus/seedance-2.5", "wan/2-2-animate-move", "hailuo/2-3-image-to-video-pro"]);
+export const motionModelSchema = z.enum(["kling-2.6/motion-control", "wan/2-2-animate-move", "kling-4.0/reference-to-video", "magi-2/reference-to-video", "byteplus/seedance-2.5", "byteplus/dreamina-seedance-2-5-flash", "bytedance/seedance-2-mini", "hailuo/2-3-image-to-video-pro"]);
 export type MotionModel = z.infer<typeof motionModelSchema>;
 
 /** Kie MiniMax Hailuo image-to-video input: animates one still from a prompt. */
@@ -49,6 +53,16 @@ export function buildKiePerformanceInput(model: KiePerformanceModel | "bytedance
     duration: z.number().int().min(4).max(15).parse(duration), nsfw_checker: true,
   };
   if (!videoUrl) throw new Error("Driving video is required for this motion-transfer model");
+  if (model === "kling-4.0/reference-to-video") {
+    const boundedDuration = z.number().int().min(3).max(15).parse(duration);
+    const detail = prompt?.trim() || "Preserve the performer's face, hair, clothing and natural anatomy. Keep the performance movement coherent and avoid extra hands.";
+    return { prompt: `Use @image_1 as the performer identity and @video_1 as the movement and camera reference. ${detail}`, duration: boundedDuration, resolution: "1080p", dynamic_range: "sdr", image_urls: [imageUrl], video_urls: [videoUrl], keep_original_sound: false };
+  }
+  if (model === "magi-2/reference-to-video") {
+    const boundedDuration = z.number().int().min(4).max(30).parse(duration);
+    const text = prompt?.trim() || "Use reference image 1 as the performer identity and reference video 1 as the movement and camera guide. Preserve the performer's face, hair and clothing; keep anatomy natural and avoid extra or fused hands.";
+    return { prompt: text, reference_image_urls: [imageUrl], reference_video_urls: [videoUrl], duration: boundedDuration, aspect_ratio: "16:9", resolution: "1080p", generate_audio: false };
+  }
   return { prompt: prompt?.trim() || "Copy the reference body movement, preserving the person and outfit.", input_urls: [imageUrl], video_urls: [videoUrl], character_orientation: "video", mode: motionResolutionSchema.parse(resolution) };
 }
 
