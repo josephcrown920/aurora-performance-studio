@@ -27,6 +27,7 @@ import {
 import { DURATION_CAPS } from "./billing.plans";
 import { videoPreviewFingerprint } from "./motion-preview-fingerprint.server";
 import { NATIVE_SEEDANCE_25 } from "./byteplus-video-contract";
+import { motionModelSchema } from "./kie-payloads";
 
 // Sourced from the shared price list (src/lib/pricing.ts) rather than a local
 // literal, so a future repricing of the "image" base can't silently drift
@@ -891,7 +892,7 @@ const MotionTransferSchema = z.object({
   /** Kling output resolution; 1080p is billed at the provider's higher rate. */
   resolution: z.enum(["720p", "1080p"]).optional(),
   /** Motion model chosen in Perform Anywhere; defaults to Kling 2.6 Motion Control. */
-  motionModel: z.enum(["kling-2.6/motion-control", "bytedance/seedance-2-mini", "byteplus/seedance-2.5", "wan/2-2-animate-move", "hailuo/2-3-image-to-video-pro"]).optional(),
+  motionModel: motionModelSchema.optional(),
   /** Preview-confirm gate: a succeeded preview's id unlocks the full render. */
   confirmPreviewId: z.string().uuid().optional().nullable(),
 }).refine(
