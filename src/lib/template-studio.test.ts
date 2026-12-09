@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { CAMERA_MOVEMENTS, isCameraMovement } from "./camera-movements";
 import { computeCost, COST_UGC_AD, COST_AUTOCUT, TEMPLATE_VIDEO_PRESET_FEE } from "./pricing";
 import {
   STUDIO_TEMPLATES,
@@ -160,5 +161,24 @@ describe("template-studio manifest", () => {
         );
       }
     }
+  });
+});
+
+
+describe("canonical camera movement registry", () => {
+  it("accepts only the canonical camera movement identifiers", () => {
+    expect(CAMERA_MOVEMENTS).toEqual([
+      "static", "push_in", "zoom_in", "zoom_out", "orbit_cw", "orbit_ccw",
+      "pan_left", "pan_right", "tilt_up", "tilt_down", "pull_out",
+    ]);
+    for (const template of STUDIO_TEMPLATES) {
+      if (template.cameraMovement) expect(isCameraMovement(template.cameraMovement)).toBe(true);
+    }
+  });
+
+  it("registers Phone Snap, Subway Rush, and Crowd Part with their intended camera moves", () => {
+    expect(getStudioTemplate("phone-snap")).toMatchObject({ category: "Viral", cameraMovement: "zoom_in", durationSeconds: 4 });
+    expect(getStudioTemplate("subway-rush")).toMatchObject({ category: "Viral", cameraMovement: "static", durationSeconds: 5 });
+    expect(getStudioTemplate("crowd-part")).toMatchObject({ category: "Viral", cameraMovement: "pull_out", durationSeconds: 5 });
   });
 });

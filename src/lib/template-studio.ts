@@ -22,6 +22,7 @@ import { computeCost, COST_UGC_AD, COST_AUTOCUT, TEMPLATE_VIDEO_PRESET_FEE, type
 // SPIN_PIECE_COST intentionally not imported here: spin dispatch templates
 // navigate to /spin (no credit charge in the drawer) so templateCost returns 0.
 import { AUDIO_ACCEPT } from "./utils";
+import type { CameraMovement } from "./camera-movements";
 
 // ── Thumbnails (direct file imports resolve to a URL string) ────────────────
 // Josh reference photos live in /public — referenced by URL string directly.
@@ -132,7 +133,7 @@ export type StudioTemplate = {
   /** If a text input is supplied it is appended to `imagePrompt`. */
   videoPrompt?: string;
   videoModel?: string;
-  cameraMovement?: string;
+  cameraMovement?: CameraMovement;
   durationSeconds?: number;
   resolution?: Resolution;
   lipsyncModel?: string;
@@ -921,6 +922,55 @@ export const STUDIO_TEMPLATES: StudioTemplate[] = [
     dispatch: "autocut",
     autocutStyle: "tiktok_hook",
     inputs: [],
+  },
+  {
+    id: "phone-snap",
+    title: "Phone Snap",
+    category: "Viral",
+    blurb: "A rapid zoom snap directly onto the subject framed in a smartphone screen.",
+    thumbnail: thumbNeonStreet,
+    kinds: ["image", "video"],
+    dispatch: "studio",
+    inputs: [IMG("Your photo")],
+    imagePrompt: `Photorealistic vertical 9:16 portrait composition. The subject is framed clearly inside a modern smartphone screen held upright toward the camera, with realistic glass reflections, crisp screen detail, natural hands and a clean cinematic background. Keep the subject centered and recognizable, premium social-video photography. ${IDENTITY} No text, no watermark.`,
+    imageModel: TEMPLATE_DEFAULTS.imageModel,
+    videoPrompt: `Begin with the subject visible inside the smartphone screen, then make one rapid, clean zoom-in directly onto the subject until the portrait fills the vertical 9:16 frame. Keep the same face, hairstyle, clothing and screen-to-subject continuity. Photorealistic motion, no morphing, no extra fingers, no text. ${IDENTITY}`,
+    videoModel: TEMPLATE_DEFAULTS.videoModel,
+    cameraMovement: "zoom_in",
+    durationSeconds: 4,
+  },
+  {
+    id: "subway-rush",
+    title: "Subway Rush",
+    category: "Viral",
+    blurb: "Motion-blurred underground commuters race past while the subject stays frozen in focus.",
+    thumbnail: thumbUrbanSubway,
+    kinds: ["image", "video"],
+    dispatch: "studio",
+    inputs: [IMG("Your photo")],
+    imagePrompt: `Photorealistic vertical 9:16 portrait in a busy New York City subway station. The subject stands perfectly still and tack-sharp in the foreground while underground commuters rush past in both directions as strong natural motion blur. Authentic NYC subway platform atmosphere, tiled walls, fluorescent station lighting, realistic depth and cinematic street-photography detail. ${IDENTITY} No readable signage, no text, no watermark.`,
+    imageModel: TEMPLATE_DEFAULTS.imageModel,
+    videoPrompt: `In an authentic New York City subway station, streams of commuters rush past the subject in strong directional motion blur while the subject remains frozen, sharply focused and composed. Preserve exact identity and stable anatomy as the camera remains locked off. Photorealistic vertical 9:16 cinematic shot, no face drift, no text. ${IDENTITY}`,
+    videoModel: TEMPLATE_DEFAULTS.videoModel,
+    cameraMovement: "static",
+    durationSeconds: 5,
+  },
+  {
+    id: "crowd-part",
+    title: "Crowd Part",
+    category: "Viral",
+    blurb: "A packed concert crowd splits down the center revealing the subject under a spotlight.",
+    thumbnail: thumbUrbanAlley,
+    thumbnailVideo: clipStage,
+    kinds: ["image", "video"],
+    dispatch: "studio",
+    inputs: [IMG("Your photo")],
+    imagePrompt: `Photorealistic vertical 9:16 live-concert scene. A densely packed audience fills the frame and parts symmetrically down the center, revealing the subject standing in the opening beneath one intense white follow-spot. Dramatic concert haze, volumetric stage beams, realistic crowd depth, high-energy arena atmosphere and crisp subject detail. ${IDENTITY} No text, no watermark.`,
+    imageModel: TEMPLATE_DEFAULTS.imageModel,
+    videoPrompt: `A packed concert crowd parts down the center in a coordinated wave, opening a clear path that reveals the subject standing confidently beneath a powerful overhead spotlight. The crowd cheers and moves naturally on both sides while the camera pulls smoothly backward away from the subject. Preserve identity and realistic anatomy, photorealistic vertical 9:16 performance shot. ${IDENTITY}`,
+    videoModel: TEMPLATE_DEFAULTS.videoModel,
+    cameraMovement: "pull_out",
+    durationSeconds: 5,
   },
 ];
 
