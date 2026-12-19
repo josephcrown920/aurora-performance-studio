@@ -58,25 +58,7 @@ export function AgenticAdsStudio() {
     toast.message("Sample caption added — review before exporting");
   };
 
-  const applyGlamBeautyPreset = () => {
-    setPlatform("tiktok");
-    setObjective("sales");
-    setName("Glam by Angel Beauty | Product Launch");
-    setT({
-      locations: ["Port Harcourt, Rivers State, Nigeria"],
-      ages: ["18-24", "25-34", "35-44"],
-      gender: "all",
-      interests: [],
-      advantage: true,
-    });
-    setText("Discover the latest hair looks from Glam by Angel Beauty. Find your next look and shop the collection.");
-    setHeadline("Find Your Next Look");
-    setCta("Shop now");
-    setLink("");
-    setStep(0);
-    setPick(null);
-    toast.message("Glam campaign draft loaded. Add the published shop URL before exporting. Nothing is published or spent.");
-  };
+
 
   const copyPlan = async () => {
     if (!chosen || !obj) return;
@@ -90,14 +72,7 @@ export function AgenticAdsStudio() {
       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">Aurora Ads Agent</p>
       <h1 className="mt-2 text-4xl font-black uppercase tracking-tight sm:text-6xl">Create campaign.</h1>
       <p role="status" className="mt-3 max-w-xl text-muted-foreground">Campaign planning, copy and creative export. Live account reporting requires connected advertising access. Forecasts below are estimates, not account results; nothing is published or spent.</p>
-      <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Store campaign preset</p>
-          <h2 className="mt-1 text-lg font-semibold">Glam by Angel Beauty</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Load a TikTok product-launch draft with Port Harcourt targeting, beauty-shop copy, and a Shop Now call to action. Add the shop’s published URL and current product creative before exporting.</p>
-        </div>
-        <Button type="button" variant="outline" className="shrink-0" onClick={applyGlamBeautyPreset}>Use Glam campaign preset</Button>
-      </div>
+
 
       <div className="mt-6 flex flex-wrap gap-2">
         {(Object.keys(NATIVE) as NativePlatform[]).map((p) => <button key={p} type="button" className={chip(platform === p)} onClick={() => choosePlatform(p)}>{NATIVE[p].label}</button>)}
