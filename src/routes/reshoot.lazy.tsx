@@ -284,11 +284,10 @@ export function MultiAngleCameraPage() {
         <section className="space-y-6">
           <div>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
-              One photo. <span className="aurora-gradient-text">Six camera angles.</span>
+              Generate your 6-angle coverage
             </h1>
             <p className="text-muted-foreground text-sm mt-1">
-              Upload a single portrait to capture the same subject — same face, outfit,
-              scene and lighting — from six fixed cinematic angles. {TOTAL_COST} Aura · ~30–45s.
+              Upload a single reference portrait to capture the same subject from six cinematic angles with locked face, outfit, and lighting continuity. {TOTAL_COST} Aura · ~30–45s.
             </p>
           </div>
 
