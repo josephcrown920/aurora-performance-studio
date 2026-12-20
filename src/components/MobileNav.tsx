@@ -360,14 +360,14 @@ export function MobileNav() {
         aria-expanded={open}
         aria-label="Open navigation menu"
         style={{ top: isCanvas ? "0.75rem" : "calc(env(safe-area-inset-top, 0px) + 4.25rem)" }}
-        hidden={ownTrigger}
+        hidden={ownTrigger || pathname !== "/"}
         className={cn(
           "phone-edge-left aurora-navigation-trigger fixed z-40 flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium shadow-[var(--shadow-soft)] transition-[filter,color] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           open ? "text-primary" : "text-foreground",
         )}
       >
         <Menu className="size-4" />
-        Menu
+        <span className="sr-only">Menu</span>
       </button>
 
       {(
@@ -460,7 +460,8 @@ export function MobileNav() {
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
-          className="phone-drawer-left aurora-navigation-drawer flex flex-col gap-0 overflow-hidden p-0"
+          overlayClassName="!bg-black/35 backdrop-blur-[2px] !z-[10000]"
+          className="phone-drawer-left aurora-navigation-drawer flex flex-col gap-0 overflow-hidden p-0 !z-[10001]"
         >
           <span aria-hidden className="aurora-ambient opacity-70" />
 
