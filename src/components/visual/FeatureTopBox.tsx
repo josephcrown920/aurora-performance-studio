@@ -3,7 +3,6 @@ import { DEMO_ASSETS, type DemoMediaAsset } from "@/lib/demo-assets";
 import { cn } from "@/lib/utils";
 import genjutsuVideo from "@/assets/genjutsu/performance.mp4.asset.json";
 import genjutsuPoster from "@/assets/genjutsu/performance.jpg.asset.json";
-import joshPortrait from "@/assets/nba-josh/portrait.jpg.asset.json";
 import soulRef from "@/assets/nba-josh/character-reference.jpeg.asset.json";
 import { TikTokFeed } from "@/components/visual/TikTokFeed";
 import grwmMirror from "@/assets/genjutsu/grwm-mirror.webp.asset.json";
@@ -53,9 +52,9 @@ export const FEATURE_TOP_BOXES: Record<FeatureTopBoxId, Entry> = {
   },
   multiangle: {
     kicker: "Multi-Angle Camera",
-    headline: "One photo. Six camera angles.",
-    sub: "Same face, outfit and lighting — captured from six cinematic angles.",
-    media: img("multiangle-hero", joshPortrait.url, "Portrait used for multiple camera angles"),
+    headline: "Shoot once. Never shoot again.",
+    sub: "One take. Every camera angle. Turn one portrait into six cinematic camera perspectives — front, profiles, 45-degree cuts, and dramatic high/low angles.",
+    media: img("multiangle-hero", "/__l5e/assets-v1/cf14c9d4-a84f-46bf-ae06-be1d074f5cde/josh-red-angle2.png", "Bird’s-eye angle from the red studio demo"),
   },
   tiktok30: {
     kicker: "TikTok30",
