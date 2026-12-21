@@ -23,7 +23,7 @@ import { REGIONS } from "@/lib/geo-pricing";
 import { detectCurrency } from "@/lib/geo.functions";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Zap, Star, CheckCircle2, XCircle, CreditCard, Loader2,
+  ArrowLeft, Zap, CheckCircle2, XCircle, CreditCard, Loader2,
   Crown, Tag, Rocket, Gauge, Lock, Calendar, RefreshCw, Bell,
   Sparkles, Image, Film, Mic2, TrendingUp, ChevronRight, Globe, Bitcoin, Gift,
 } from "lucide-react";
@@ -476,7 +476,7 @@ function BillingPage() {
                   {isCreator && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-brand border border-brand/50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-[0_0_12px_-3px_oklch(0.58_0.22_25)]">
-                        <Star className="size-2.5" /> Best Value
+                        Best Value
                       </span>
                     </div>
                   )}
