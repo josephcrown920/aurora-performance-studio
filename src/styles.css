@@ -541,10 +541,8 @@ Total output lines: 2676
 .hub-open { font-size:10px; letter-spacing:.2em; text-transform:uppercase; color: oklch(0.7 0 0); margin-left:auto; }
 @media (min-width: 768px) { .hub-tag { display:block; } .hub-open { margin-left:1rem; } .hub-row { padding: 1.25rem 2.5rem; } }
 /* Side menu in the same style */
-/* Side menu: glass drawer, gold names, gold stars on flagship tools */
 :root { --nav-gold-1: oklch(0.88 0.12 88); --nav-gold-2: oklch(0.82 0.16 80); --nav-gold-3: oklch(0.62 0.13 75); }
 .nav-gold-text { background: linear-gradient(90deg, var(--nav-gold-1), var(--nav-gold-2) 55%, var(--nav-gold-3)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 8px oklch(0.82 0.16 80 / 0.3)); }
-.nav-gold-star { fill: var(--nav-gold-2); color: var(--nav-gold-2); filter: drop-shadow(0 0 6px oklch(0.82 0.16 80 / 0.7)); }
 .nav-section-label { color: oklch(0.82 0.16 80 / 0.55); }
 .nav-item-active { background-image: var(--gradient-hero); color: var(--primary-foreground); box-shadow: var(--shadow-glow-soft); }
 html[data-theme="light"] .nav-gold-text { background: linear-gradient(90deg, oklch(0.62 0.14 75), oklch(0.52 0.13 70)); -webkit-background-clip: text; background-clip: text; filter: none; }
