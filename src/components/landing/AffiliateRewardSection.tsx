@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Gift, Coins, Star } from "lucide-react";
+import { Gift, Coins, Check } from "lucide-react";
 import { PARTNER_COMMISSION_PCT, REFERRAL_AURA_EACH } from "@/lib/partners";
 
 export function AffiliateRewardSection() {
@@ -21,7 +21,7 @@ export function AffiliateRewardSection() {
           <ul className="mt-6 grid gap-3 text-sm text-white/80">
             <Reward icon={<Coins className="size-4" />} title={`+${REFERRAL_AURA_EACH} Aura for you both`} body="instantly, every time a friend signs up with your link." />
             <Reward icon={<Gift className="size-4" />} title={`${PARTNER_COMMISSION_PCT}% recurring commission`} body="on every Aura purchase your referrals make — no cap, paid monthly." />
-            <Reward icon={<Star className="size-4" />} title="Partner perks" body="early access to new features and your best videos featured on Aurora." />
+            <Reward icon={<Check className="size-4" />} title="Partner perks" body="early access to new features and your best videos featured on Aurora." />
           </ul>
 
           <div className="mt-8 flex flex-wrap gap-3">
