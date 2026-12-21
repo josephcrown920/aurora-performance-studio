@@ -1,10 +1,10 @@
-import { CheckCircle2, Zap, Star, Crown, Building2 } from "lucide-react";
+import { CheckCircle2, Zap, Sparkles, Crown, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SUBSCRIPTION_PLANS, type PlanId } from "@/lib/subscription-plans";
 
 const PLAN_ICONS: Record<PlanId, React.ReactNode> = {
   free:    <Zap className="size-5 text-white/50" />,
-  creator: <Star className="size-5 text-amber-400" />,
+  creator: <Sparkles className="size-5 text-primary" />,
   pro:     <Crown className="size-5 text-primary" />,
   studio:  <Building2 className="size-5 text-cyan-400" />,
 };
@@ -46,7 +46,7 @@ export function SubscriptionPlans({ currentPlanId, onUpgrade, onUpgradePending, 
               {isFeatured && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap">
                   <span className="inline-flex items-center gap-1 rounded-full bg-primary border border-primary/40 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-[0_0_12px_-3px_oklch(0.72_0.2_25_/_0.5)]">
-                    <Star className="size-2.5" /> Recommended
+                    Recommended
                   </span>
                 </div>
               )}
