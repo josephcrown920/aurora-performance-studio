@@ -2,7 +2,7 @@ import { authNextSearch } from "@/lib/auth-return-path";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { useFeatureVisibility } from "@/components/FeatureVisibilityProvider";
 import { useEffect, useState } from "react";
-import { ArrowRight, Asterisk, Check, Copy, KeyRound, Plug, MessageSquare, Star, Film, Heart, Play, TrendingUp, Music2 } from "lucide-react";
+import { ArrowRight, Asterisk, Check, Copy, KeyRound, Plug, MessageSquare, Film, Heart, Play, TrendingUp, Music2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { track } from "@/lib/tracking";
 import { McpConnector } from "@/components/landing/McpConnector";
@@ -155,13 +155,6 @@ function ConnectPage() {
               </div>
               <span className="font-semibold text-foreground">400k+ creators</span>
               <span className="text-muted-foreground">building with Aurora</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <Star key={i} className="size-4 fill-amber-300 text-amber-300" />
-              ))}
-              <span className="ml-1 font-semibold text-foreground">4.9</span>
-              <span className="text-muted-foreground">average rating</span>
             </div>
           </div>
 
