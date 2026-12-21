@@ -9,7 +9,7 @@ import { listGallery, toggleFavorite } from "@/lib/studio.functions";
 import { deleteGeneration, hideGeneration } from "@/lib/gallery.functions";
 import { ModelBadge } from "@/components/ModelBadge";
 import { VisualEditDialog } from "@/components/gallery/VisualEditDialog";
-import { Loader2, ArrowLeft, Star, Download, Film, Image as ImageIcon, Layers, Trash2, Wand2, Captions, Lock, CheckCheck, Check, EyeOff, Eye, Play } from "lucide-react";
+import { Loader2, ArrowLeft, Heart, Download, Film, Image as ImageIcon, Layers, Trash2, Wand2, Captions, Lock, CheckCheck, Check, EyeOff, Eye, Play } from "lucide-react";
 import { PageSpinner } from "@/components/PageSpinner";
 import { AuthRedirect } from "@/components/AuthRedirect";
 import { CaptionDialog } from "@/components/gallery/CaptionDialog";
@@ -159,7 +159,7 @@ function GalleryPage() {
         </Link>
         <div className="flex items-center gap-3">
           <div className="text-sm text-muted-foreground">
-            {items.length} library items · <span className="text-foreground">{favs} starred</span>
+            {items.length} library items · <span className="text-foreground">{favs} favourited</span>
           </div>
           {(data?.items.length ?? 0) > 0 && (
             <button
@@ -176,7 +176,7 @@ function GalleryPage() {
       <div className="relative z-10 max-w-7xl mx-auto p-6 md:p-10 space-y-6">
         <div>
           <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">Your permanent library</h1>
-          <p className="text-muted-foreground mt-1">Your generations and saved Canvas pipelines live here. Star your favourite generations to keep them at the top.</p>
+          <p className="text-muted-foreground mt-1">Your generations and saved Canvas pipelines live here. Save your favourite generations to keep them at the top.</p>
         </div>
 
         <div className="flex gap-2 border-b border-border">
@@ -271,7 +271,7 @@ function GalleryPage() {
                     className={`size-7 rounded-full backdrop-blur-md flex items-center justify-center border transition-colors ${g.is_favorite ? "bg-amber-500/30 border-amber-400 text-amber-200" : "bg-background/70 border-border hover:bg-background"}`}
                     title={g.is_favorite ? "Unfavorite" : "Save to favourites"}
                   >
-                    <Star className={`size-3 ${g.is_favorite ? "fill-current" : ""}`} />
+                    <Heart className={`size-3 ${g.is_favorite ? "fill-current" : ""}`} />
                   </button>
                   {/* Visual edit only available for Pro users (result_image_url is null for watermarked) */}
                   {g.result_image_url && !isWatermarked && (
@@ -353,13 +353,13 @@ function GalleryPage() {
                 <div className="absolute top-2 left-2 flex flex-col gap-1.5 items-start">
                   {g.is_favorite && (
                     <div className="size-7 rounded-full bg-amber-500/40 border border-amber-400 backdrop-blur-md flex items-center justify-center">
-                      <Star className="size-3.5 fill-current text-amber-100" />
+                      <Heart className="size-3.5 fill-current text-amber-100" />
                     </div>
                   )}
                   {(g.tags as string[] | null)?.includes("demo") && (
                     <span
                       className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold tracking-wide uppercase bg-violet-500/40 border border-violet-400 text-violet-100 backdrop-blur-md"
-                      title="Made with our sample face — upload a selfie to star in your own"
+                      title="Made with our sample face — upload a selfie to appear in your own"
                     >
                       Demo
                     </span>
