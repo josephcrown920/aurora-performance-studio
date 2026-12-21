@@ -1,4 +1,4 @@
-import { Quote, Star } from "lucide-react";
+import { Quote } from "lucide-react";
 
 const QUOTES = [
   {
@@ -156,10 +156,7 @@ export function Testimonials() {
           <h2 className="text-2xl md:text-3xl font-semibold">Creators in 40+ countries. One studio.</h2>
           <p className="text-sm text-white/55 mt-2">Artists, producers and directors from Lagos to Atlanta are shipping with Aurora.</p>
         </div>
-        <div className="flex items-center gap-1 text-amber-300">
-          {Array.from({ length: 5 }).map((_, i) => <Star key={i} className="size-4 fill-current" />)}
-          <span className="text-white/70 text-sm ml-2">4.9 · 2,400+ creators</span>
-        </div>
+        <p className="text-white/70 text-sm">2,400+ creators</p>
       </div>
       <figure className="relative mb-6 rounded-3xl aurora-glass p-7 md:p-10 overflow-hidden">
         <div className="absolute -inset-20 blur-3xl opacity-40 bg-gradient-to-br from-violet-500/40 to-fuchsia-500/10" />
@@ -175,8 +172,7 @@ export function Testimonials() {
             style={{ animationDelay: `${i * 50}ms` }}
           >
             <div className={`absolute -inset-16 blur-3xl opacity-50 bg-gradient-to-br ${q.color}`} />
-            <div className="relative flex items-center justify-between mb-3">
-              <div className="flex gap-0.5 text-amber-300">{Array.from({ length: 5 }).map((_, k) => <Star key={k} className="size-3 fill-current" />)}</div>
+            <div className="relative flex justify-end mb-3">
               <span className="text-xl leading-none" aria-hidden>{q.flag}</span>
             </div>
             <blockquote className="relative text-sm text-white/85 leading-relaxed">"{q.text}"</blockquote>
