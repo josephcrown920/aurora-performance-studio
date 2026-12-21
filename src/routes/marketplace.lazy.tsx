@@ -18,7 +18,6 @@ import {
   Search,
   Sparkles,
   Loader2,
-  Star,
   Coins,
   Upload,
 } from "lucide-react";
@@ -282,7 +281,7 @@ function TemplateCard({
             </span>
           ))}
           <span className="text-[10px] text-muted-foreground ml-auto flex items-center gap-1">
-            <Star className="size-2.5 fill-current" /> {t.run_count} runs
+            {t.run_count} runs
           </span>
         </div>
 
